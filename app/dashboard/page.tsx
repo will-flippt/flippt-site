@@ -64,6 +64,37 @@ function Cell({ v, href, sub, hi }: { v: number | null; href?: string | null; su
   return href ? <a href={href} target="_blank" rel="noreferrer" style={{ color: "inherit" }}>{inner}</a> : inner;
 }
 
+/** Data-pipeline freshness: the daily run must not silently lapse. */
+function HealthBanner({ health }: { health?: Summary["health"] }) {
+  const hours = health?.finished_at ? (Date.now() - new Date(health.finished_at).getTime()) / 36e5 : null;
+  let msg: string | null = null;
+  if (!health) msg = "No daily-run health file yet.";
+  else if (health.status === "running" && (Date.now() - new Date(health.started_at).getTime()) / 36e5 > 3)
+    msg = `Daily run started ${new Date(health.started_at).toLocaleString()} and never finished.`;
+  else if (hours != null && hours > 30) msg = `Last daily run finished ${Math.round(hours)}h ago — the schedule may have lapsed.`;
+  else if (health.status === "failed") msg = `Last daily run failed (${health.errors.length} errors).`;
+  const ok = !msg;
+  const detail = health
+    ? `${health.run_date}: ${health.done.length} artists refreshed` +
+      (health.deferred_budget.length ? `, ${health.deferred_budget.length} deferred (credit cap)` : "") +
+      (health.errors.length ? `, ${health.errors.length} errors` : "") +
+      (health.credits_left != null ? ` · ${health.credits_left} credits left` : "")
+    : "";
+  return (
+    <div
+      style={{
+        marginTop: 12, padding: "8px 12px", borderRadius: 6, fontSize: 13,
+        background: ok ? "transparent" : "#2a1a1a",
+        border: `1px solid ${ok ? "var(--line)" : "#5a2a2a"}`,
+        color: ok ? "var(--muted)" : "#ff6b6b",
+      }}
+    >
+      {ok ? `Daily run ${health!.status} · ` : `⚠ ${msg} `}
+      {detail}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const [data, setData] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +157,8 @@ export default function DashboardPage() {
     [ev.filter((e) => e.tm_face != null).length, "Shows with face value"],
     [pct(median(spreads)), "Median resale vs face"],
     [spreads.filter((x) => x > 0).length, "Reselling above face"],
-    [ev.filter((e) => e.sold_out).length, "Primary sold out"],
+    [ev.filter((e) => e.sold_out === true).length, "Primary sold out"],
+    [`${ev.filter((e) => e.sold_out != null).length}/${ev.length}`, "Label observed"],
     [ev.filter((e) => e.is_ga).length, "GA shows"],
   ];
 
@@ -147,6 +179,8 @@ export default function DashboardPage() {
         <h1 style={{ fontSize: 28, fontWeight: 700 }}>US shows</h1>
         <span style={{ color: "var(--muted)", fontSize: 13 }}>Updated {new Date(data.generated_at).toLocaleString()}</span>
       </div>
+
+      <HealthBanner health={data.health} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, margin: "20px 0" }}>
         {tiles.map(([v, l]) => (
