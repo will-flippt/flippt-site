@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+// Flippt landing page
 export default function Home() {
   return (
     <>
