@@ -125,3 +125,54 @@ export async function getLatestSnapshot(slug: string): Promise<ArtistSnapshot | 
   const key = (await latestKeys(slug)).get(slug);
   return key ? readSnapshot(slug, key) : null;
 }
+
+// ---------- summary (one JSON for the whole dashboard) ----------
+
+export interface ShowRow {
+  artist_slug: string;
+  artist_name: string;
+  monthly_listeners: number | null;
+  event_id: string;
+  date: string;
+  venue: string;
+  city: string;
+  state: string;
+  tm_face: number | null;
+  tm_platinum: number | null;
+  tm_resale: number | null;
+  tm_listings: number | null;
+  sh_min: number | null;
+  sh_max: number | null;
+  sh_listings: number | null;
+  sg_min: number | null;
+  best_resale: number | null;
+  resale_vs_face: number | null;
+  urls: { ticketmaster: string | null; stubhub: string | null; seatgeek: string | null };
+  sources: string[];
+}
+
+export interface Summary {
+  generated_at: string;
+  artists: {
+    slug: string;
+    name: string;
+    snapshot_date: string;
+    scraped_at: string;
+    monthly_listeners: number | null;
+    listener_rank: number | null;
+    events: number;
+  }[];
+  events: ShowRow[];
+}
+
+export const SUMMARY_KEY = `${PREFIX}_summary/latest.json`;
+
+export async function getSummary(): Promise<Summary | null> {
+  try {
+    const obj = await client.send(new GetObjectCommand({ Bucket: BUCKET, Key: SUMMARY_KEY }));
+    return JSON.parse(await obj.Body!.transformToString()) as Summary;
+  } catch (err) {
+    if ((err as { name?: string }).name === "NoSuchKey") return null;
+    throw err;
+  }
+}
