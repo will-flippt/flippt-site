@@ -110,6 +110,7 @@ export default function DashboardPage() {
     [ev.filter((e) => e.tm_face != null).length, "Shows with face value"],
     [pct(median(spreads)), "Median resale vs face"],
     [spreads.filter((x) => x > 0).length, "Reselling above face"],
+    [ev.filter((e) => e.tm_status === "sold_out").length, "Sold out on Ticketmaster"],
   ];
 
   const header = (key: SortKey, label: string, right = false, title?: string) => (
@@ -188,7 +189,11 @@ export default function DashboardPage() {
                   <div style={{ color: "var(--muted)", fontSize: 12 }}>{[r.city, r.state].filter(Boolean).join(", ")}</div>
                 </td>
                 <td style={num}>
-                  {r.tm_face == null && r.tm_platinum != null
+                  {r.tm_status === "sold_out" ? (
+                    <a href={r.urls.ticketmaster ?? undefined} target="_blank" rel="noreferrer"
+                       style={{ color: "#ffb86b", fontWeight: 600, fontSize: 12, textTransform: "uppercase", letterSpacing: ".04em" }}
+                       title="Ticketmaster says sold out (no face-value or resale tickets on TM)">Sold out</a>
+                  ) : r.tm_face == null && r.tm_platinum != null
                     ? <Cell v={r.tm_platinum} sub="platinum" href={r.urls.ticketmaster} />
                     : <Cell v={r.tm_face} href={r.urls.ticketmaster} />}
                 </td>

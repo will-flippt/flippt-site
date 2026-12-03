@@ -141,6 +141,7 @@ export interface ShowRow {
   tm_platinum: number | null;
   tm_resale: number | null;
   tm_listings: number | null;
+  tm_status?: "success" | "sold_out" | "no_listings" | null;
   sh_min: number | null;
   sh_max: number | null;
   sh_listings: number | null;
