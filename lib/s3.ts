@@ -1,80 +1,127 @@
 import { S3Client, ListObjectsV2Command, GetObjectCommand } from "@aws-sdk/client-s3";
+import { parquetReadObjects } from "hyparquet";
+
+// Vercel reserves AWS_REGION / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, so on Vercel set the
+// FLIPPT_AWS_* names. If no keys are set, the default AWS credential chain is used (local/EC2 role).
+const accessKeyId = process.env.FLIPPT_AWS_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
+const secretAccessKey = process.env.FLIPPT_AWS_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY;
 
 const client = new S3Client({
-  region: process.env.AWS_REGION || "us-east-1",
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID || "",
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "",
-  },
+  region: process.env.S3_REGION || "us-east-2", // flippt-data-dev lives in us-east-2
+  ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
 });
 
-export const BUCKET = process.env.S3_BUCKET || "";
+export const BUCKET = process.env.S3_BUCKET || "flippt-data-dev";
+export const PREFIX = process.env.S3_PREFIX ?? "artist_snapshots/";
+
+export interface SourceData {
+  source: string;
+  scraped_at?: string;
+  url?: string;
+  tickets_available?: boolean | null;
+  listing_count?: number | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  price_tiers?: Record<string, unknown>;
+}
+
+export interface Event {
+  event_id: string;
+  event_date: string;
+  venue: string;
+  city: string;
+  state: string;
+  sources: SourceData[];
+  min_price: number | null; // lowest min_price across sources
+  max_price: number | null; // highest max_price across sources
+}
 
 export interface ArtistSnapshot {
+  slug: string;
   artist_name: string;
   snapshot_date: string;
-  schema_version: string;
-  spotify_id?: string;
-  ticketmaster_id?: string;
-  seatgeek_slug?: string;
-  stubhub_performer_id?: string;
-  lastfm_name?: string;
-  events_json?: string;
-  raw_data?: string;
+  scraped_at: string;
+  schema_version: number;
+  ids: Record<string, string | null>;
+  events: Event[];
 }
 
-export async function listArtists(): Promise<string[]> {
-  const prefix = "artist=";
-  const cmd = new ListObjectsV2Command({
-    Bucket: BUCKET,
-    Delimiter: "/",
-    Prefix: prefix,
-  });
-  const res = await client.send(cmd);
-  const artists = (res.CommonPrefixes || [])
-    .map((p) => p.Prefix?.replace(prefix, "").replace("/", ""))
-    .filter(Boolean) as string[];
-  return artists.sort();
+/** slug -> key of that artist's latest snapshot.parquet */
+async function latestKeys(onlySlug?: string): Promise<Map<string, string>> {
+  const prefix = onlySlug ? `${PREFIX}artist=${onlySlug}/` : PREFIX;
+  const latest = new Map<string, string>();
+  let token: string | undefined;
+  do {
+    const res = await client.send(
+      new ListObjectsV2Command({ Bucket: BUCKET, Prefix: prefix, ContinuationToken: token })
+    );
+    for (const o of res.Contents || []) {
+      const m = o.Key?.match(/artist=([^/]+)\/date=\d{4}-\d{2}-\d{2}\/snapshot\.parquet$/);
+      if (!m) continue;
+      const prev = latest.get(m[1]);
+      if (!prev || o.Key! > prev) latest.set(m[1], o.Key!); // date=YYYY-MM-DD sorts lexically
+    }
+    token = res.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (token);
+  return latest;
 }
 
-export async function getLatestSnapshot(artist: string): Promise<ArtistSnapshot | null> {
-  const prefix = `artist=${artist}/`;
-  const cmd = new ListObjectsV2Command({
-    Bucket: BUCKET,
-    Prefix: prefix,
-  });
-  const res = await client.send(cmd);
-  const files = (res.Contents || [])
-    .filter((o) => o.Key?.endsWith("snapshot.parquet"))
-    .sort((a, b) => (b.LastModified?.getTime() || 0) - (a.LastModified?.getTime() || 0));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeEvent(e: any): Event {
+  const sources: SourceData[] = Array.isArray(e.sources) ? e.sources : [];
+  const mins = sources.map((s) => s.min_price).filter((p): p is number => typeof p === "number");
+  const maxs = sources.map((s) => s.max_price).filter((p): p is number => typeof p === "number");
+  return {
+    event_id: e.event_id ?? "",
+    event_date: e.event_date ?? "",
+    venue: e.venue ?? "",
+    city: e.city ?? "",
+    state: e.state ?? "",
+    sources,
+    min_price: mins.length ? Math.min(...mins) : null,
+    max_price: maxs.length ? Math.max(...maxs) : null,
+  };
+}
 
-  if (!files.length) return null;
+async function readSnapshot(slug: string, key: string): Promise<ArtistSnapshot> {
+  const obj = await client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
+  const bytes = await obj.Body!.transformToByteArray();
+  const file = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [row] = (await parquetReadObjects({ file })) as Record<string, any>[];
 
-  const latest = files[0];
-  const getCmd = new GetObjectCommand({ Bucket: BUCKET, Key: latest.Key });
-  const obj = await client.send(getCmd);
-  const body = await obj.Body?.transformToString();
-
-  if (!body) return null;
-
+  let events: Event[] = [];
   try {
-    return JSON.parse(body) as ArtistSnapshot;
+    const parsed = JSON.parse(row.events_json || "[]");
+    events = (Array.isArray(parsed) ? parsed : parsed.events || []).map(normalizeEvent);
   } catch {
-    return { artist_name: artist, snapshot_date: "", schema_version: "v1" };
+    /* malformed events_json: show artist with no events */
   }
+  events.sort((a, b) => a.event_date.localeCompare(b.event_date));
+
+  return {
+    slug,
+    artist_name: row.artist_name,
+    snapshot_date: row.snapshot_date,
+    scraped_at: row.scraped_at,
+    schema_version: Number(row.schema_version),
+    ids: {
+      Spotify: row.spotify_id ?? null,
+      Ticketmaster: row.ticketmaster_id ?? null,
+      SeatGeek: row.seatgeek_slug ?? null,
+      StubHub: row.stubhub_performer_id ?? null,
+      "Last.fm": row.lastfm_name ?? null,
+    },
+    events,
+  };
 }
 
-export async function getLatestSnapshotDate(artist: string): Promise<string | null> {
-  const prefix = `artist=${artist}/`;
-  const cmd = new ListObjectsV2Command({
-    Bucket: BUCKET,
-    Prefix: prefix,
-  });
-  const res = await client.send(cmd);
-  const dates = (res.CommonPrefixes || [])
-    .map((p) => p.Prefix?.match(/date=(\d{4}-\d{2}-\d{2})/)?.[1])
-    .filter(Boolean)
-    .sort()
-    .reverse();
-  return dates[0] || null;
+export async function getAllLatestSnapshots(): Promise<ArtistSnapshot[]> {
+  const keys = await latestKeys();
+  return Promise.all([...keys].map(([slug, key]) => readSnapshot(slug, key)));
+}
+
+export async function getLatestSnapshot(slug: string): Promise<ArtistSnapshot | null> {
+  const key = (await latestKeys(slug)).get(slug);
+  return key ? readSnapshot(slug, key) : null;
 }
