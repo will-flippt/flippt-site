@@ -196,7 +196,7 @@ export default function DashboardPage() {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.event_id}>
+              <tr key={`${r.artist_slug}:${r.event_id}`}>
                 <td style={{ ...td, whiteSpace: "nowrap" }}>{fmtDate(r.date)}</td>
                 <td style={td}>
                   <Link href={`/dashboard/artists/${r.artist_slug}`} style={{ color: "var(--fg)" }}>{r.artist_name}</Link>
