@@ -142,6 +142,14 @@ export interface ShowRow {
   tm_resale: number | null;
   tm_listings: number | null;
   tm_status?: "success" | "sold_out" | "no_listings" | null;
+  primary_status?: string | null;
+  sold_out?: boolean | null;
+  ga_share?: number | null;
+  is_ga?: boolean | null;
+  days_to_show?: number | null;
+  venue_id?: string | null;
+  genre?: string | null;
+  public_onsale_start?: string | null;
   sh_min: number | null;
   sh_max: number | null;
   sh_listings: number | null;

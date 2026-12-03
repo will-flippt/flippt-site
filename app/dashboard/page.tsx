@@ -6,7 +6,7 @@ import type { ShowRow, Summary } from "@/lib/s3";
 import { fmtPrice } from "./EventTable";
 
 type SortKey =
-  | "date" | "artist" | "venue" | "tm_face" | "tm_resale" | "sh_min" | "sg_min" | "best_resale" | "resale_vs_face";
+  | "date" | "artist" | "venue" | "status" | "tm_face" | "tm_resale" | "sh_min" | "sg_min" | "best_resale" | "resale_vs_face";
 
 const fmtDate = (d: string) =>
   d ? new Date(d + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "2-digit", weekday: "short" }) : "—";
@@ -24,8 +24,24 @@ const sortValue = (r: ShowRow, k: SortKey): string | number | null => {
     case "artist": return r.artist_name.toLowerCase();
     case "venue": return `${r.state} ${r.city} ${r.venue}`.toLowerCase();
     case "date": return r.date;
+    case "status": return STATUS_ORDER[r.primary_status ?? "unknown"] ?? 9;
     default: return r[k];
   }
+};
+
+const STATUS_ORDER: Record<string, number> = {
+  sold_out: 0, resale_only: 1, on_sale: 2, not_on_sale_yet: 3, unknown: 4, offsale: 5, postponed: 6, rescheduled: 7, cancelled: 8,
+};
+const STATUS_STYLE: Record<string, [string, string]> = {
+  sold_out: ["Sold out", "#ffb86b"],
+  resale_only: ["Resale only", "#ffb86b"],
+  on_sale: ["On sale", "#7ee787"],
+  not_on_sale_yet: ["Not on sale", "var(--muted)"],
+  cancelled: ["Cancelled", "#ff8a80"],
+  postponed: ["Postponed", "#ff8a80"],
+  rescheduled: ["Rescheduled", "var(--muted)"],
+  offsale: ["Off sale", "var(--muted)"],
+  unknown: ["—", "#5c5c58"],
 };
 
 const th: React.CSSProperties = {
@@ -110,7 +126,8 @@ export default function DashboardPage() {
     [ev.filter((e) => e.tm_face != null).length, "Shows with face value"],
     [pct(median(spreads)), "Median resale vs face"],
     [spreads.filter((x) => x > 0).length, "Reselling above face"],
-    [ev.filter((e) => e.tm_status === "sold_out").length, "Sold out on Ticketmaster"],
+    [ev.filter((e) => e.sold_out).length, "Primary sold out"],
+    [ev.filter((e) => e.is_ga).length, "GA shows"],
   ];
 
   const header = (key: SortKey, label: string, right = false, title?: string) => (
@@ -168,6 +185,7 @@ export default function DashboardPage() {
               {header("date", "Date")}
               {header("artist", "Artist")}
               {header("venue", "Venue")}
+              {header("status", "Primary", false, "Ticketmaster primary status: on sale, sold out (page), resale only (face value gone), not on sale yet")}
               {header("tm_face", "TM face", true, "Cheapest Standard (face value) ticket on Ticketmaster")}
               {header("tm_resale", "TM resale", true, "Cheapest Verified Resale ticket on Ticketmaster")}
               {header("sh_min", "StubHub", true)}
@@ -186,7 +204,15 @@ export default function DashboardPage() {
                 </td>
                 <td style={td}>
                   {r.venue}
+                  {r.is_ga && (
+                    <span title={`${Math.round((r.ga_share ?? 0) * 100)}% of listings are general admission`}
+                          style={{ marginLeft: 6, fontSize: 10, padding: "1px 5px", borderRadius: 4, border: "1px solid var(--accent)", color: "var(--accent)" }}>GA</span>
+                  )}
                   <div style={{ color: "var(--muted)", fontSize: 12 }}>{[r.city, r.state].filter(Boolean).join(", ")}</div>
+                </td>
+                <td style={{ ...td, whiteSpace: "nowrap", fontSize: 12, fontWeight: 600,
+                             color: (STATUS_STYLE[r.primary_status ?? "unknown"] ?? STATUS_STYLE.unknown)[1] }}>
+                  {(STATUS_STYLE[r.primary_status ?? "unknown"] ?? STATUS_STYLE.unknown)[0]}
                 </td>
                 <td style={num}>
                   {r.tm_status === "sold_out" ? (
