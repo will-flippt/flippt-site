@@ -125,3 +125,92 @@ export async function getLatestSnapshot(slug: string): Promise<ArtistSnapshot | 
   const key = (await latestKeys(slug)).get(slug);
   return key ? readSnapshot(slug, key) : null;
 }
+
+// ---------- summary (one JSON for the whole dashboard) ----------
+
+export interface ShowRow {
+  artist_slug: string;
+  artist_name: string;
+  monthly_listeners: number | null;
+  event_id: string;
+  date: string;
+  venue: string;
+  city: string;
+  state: string;
+  tm_face: number | null;
+  tm_platinum: number | null;
+  tm_resale: number | null;
+  tm_listings: number | null;
+  tm_status?: "success" | "sold_out" | "no_listings" | null;
+  primary_status?: string | null;
+  sold_out?: boolean | null;
+  ga_share?: number | null;
+  is_ga?: boolean | null;
+  days_to_show?: number | null;
+  venue_id?: string | null;
+  genre?: string | null;
+  public_onsale_start?: string | null;
+  sh_min: number | null;
+  sh_max: number | null;
+  sh_listings: number | null;
+  sg_min: number | null;
+  best_resale: number | null;
+  resale_vs_face: number | null;
+  urls: { ticketmaster: string | null; stubhub: string | null; seatgeek: string | null };
+  sources: string[];
+}
+
+export interface Summary {
+  generated_at: string;
+  artists: {
+    slug: string;
+    name: string;
+    snapshot_date: string;
+    scraped_at: string;
+    monthly_listeners: number | null;
+    listener_rank: number | null;
+    events: number;
+  }[];
+  events: ShowRow[];
+  health?: Health | null;
+}
+
+/** Written by flippt-data's daily run (flippt_data/daily.py) at start and end of every run. */
+export interface Health {
+  run_date: string;
+  started_at: string;
+  finished_at: string | null;
+  status: "running" | "ok" | "partial" | "failed";
+  watchlist: number;
+  done: string[];
+  deferred_budget: string[];
+  errors: { artist: string; error: string }[];
+  credits_spent: number | null;
+  credits_left: number | null;
+  shows?: number;
+  labels?: { sold_out: number; on_sale: number; unknown: number };
+}
+
+export const HEALTH_KEY = `${PREFIX}_summary/health.json`;
+
+export async function getHealth(): Promise<Health | null> {
+  try {
+    const obj = await client.send(new GetObjectCommand({ Bucket: BUCKET, Key: HEALTH_KEY }));
+    return JSON.parse(await obj.Body!.transformToString()) as Health;
+  } catch (err) {
+    if ((err as { name?: string }).name === "NoSuchKey") return null;
+    throw err;
+  }
+}
+
+export const SUMMARY_KEY = `${PREFIX}_summary/latest.json`;
+
+export async function getSummary(): Promise<Summary | null> {
+  try {
+    const obj = await client.send(new GetObjectCommand({ Bucket: BUCKET, Key: SUMMARY_KEY }));
+    return JSON.parse(await obj.Body!.transformToString()) as Summary;
+  } catch (err) {
+    if ((err as { name?: string }).name === "NoSuchKey") return null;
+    throw err;
+  }
+}
