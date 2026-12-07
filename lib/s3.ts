@@ -173,6 +173,7 @@ export interface Summary {
   }[];
   events: ShowRow[];
   health?: Health | null;
+  jobs?: Jobs | null;
 }
 
 /** Written by flippt-data's daily run (flippt_data/daily.py) at start and end of every run. */
@@ -189,6 +190,22 @@ export interface Health {
   credits_left: number | null;
   shows?: number;
   labels?: { sold_out: number; on_sale: number; unknown: number };
+}
+
+/** Written hourly by flippt-data's watchdog: which scheduled jobs have failed or are overdue. */
+export interface Jobs {
+  checked_at: string;
+  problems: string[];
+}
+
+export async function getJobs(): Promise<Jobs | null> {
+  try {
+    const obj = await client.send(new GetObjectCommand({ Bucket: BUCKET, Key: `${PREFIX}_summary/jobs.json` }));
+    return JSON.parse(await obj.Body!.transformToString()) as Jobs;
+  } catch (err) {
+    if ((err as { name?: string }).name === "NoSuchKey") return null;
+    throw err;
+  }
 }
 
 export const HEALTH_KEY = `${PREFIX}_summary/health.json`;

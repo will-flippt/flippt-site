@@ -65,7 +65,7 @@ function Cell({ v, href, sub, hi }: { v: number | null; href?: string | null; su
 }
 
 /** Data-pipeline freshness: the daily run must not silently lapse. */
-function HealthBanner({ health }: { health?: Summary["health"] }) {
+function HealthBanner({ health, jobs }: { health?: Summary["health"]; jobs?: Summary["jobs"] }) {
   const hours = health?.finished_at ? (Date.now() - new Date(health.finished_at).getTime()) / 36e5 : null;
   let msg: string | null = null;
   if (!health) msg = "No daily-run health file yet.";
@@ -73,6 +73,12 @@ function HealthBanner({ health }: { health?: Summary["health"] }) {
     msg = `Daily run started ${new Date(health.started_at).toLocaleString()} and never finished.`;
   else if (hours != null && hours > 30) msg = `Last daily run finished ${Math.round(hours)}h ago — the schedule may have lapsed.`;
   else if (health.status === "failed") msg = `Last daily run failed (${health.errors.length} errors).`;
+  if (!msg) {
+    const jobsAge = jobs ? (Date.now() - new Date(jobs.checked_at).getTime()) / 36e5 : null;
+    if (jobsAge == null) msg = "No job status available.";
+    else if (jobsAge > 3) msg = `Job monitor hasn't reported for ${Math.round(jobsAge)}h. The worker may be down.`;
+    else if (jobs!.problems.length) msg = `${jobs!.problems.join("; ")}.`;
+  }
   const ok = !msg;
   const detail = health
     ? `${health.run_date}: ${health.done.length} artists refreshed` +
@@ -180,7 +186,7 @@ export default function DashboardPage() {
         <span style={{ color: "var(--muted)", fontSize: 13 }}>Updated {new Date(data.generated_at).toLocaleString()}</span>
       </div>
 
-      <HealthBanner health={data.health} />
+      <HealthBanner health={data.health} jobs={data.jobs} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, margin: "20px 0" }}>
         {tiles.map(([v, l]) => (
