@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { logout } from "../login/actions";
+import { isLoggedIn } from "@/lib/auth";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  if (!(await isLoggedIn())) redirect("/login");
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <header
@@ -43,6 +47,11 @@ export default function DashboardLayout({
           <Link href="/dashboard" style={{ color: "var(--muted)" }}>
             Dashboard
           </Link>
+          <form action={logout}>
+            <button style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "var(--muted)", cursor: "pointer" }}>
+              Log out
+            </button>
+          </form>
         </nav>
       </header>
       <main style={{ flex: 1, padding: "32px 24px", maxWidth: 1200, width: "100%", margin: "0 auto" }}>

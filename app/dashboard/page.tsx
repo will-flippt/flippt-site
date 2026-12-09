@@ -107,6 +107,7 @@ export default function DashboardPage() {
     const tick = setInterval(() => setNow(Date.now()), 60_000);
     fetch("/api/shows", { cache: "no-store" })
       .then(async (r) => {
+        if (r.status === 401) return window.location.assign("/login"); // session ran out
         const body = await r.json();
         if (!r.ok) throw new Error(body.error || r.statusText);
         setData(body);
