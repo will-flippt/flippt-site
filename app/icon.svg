@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#cfeaff"/>
+  <g transform="translate(32 32) scale(.82) translate(-32 -33)">
   <!-- stack, bottom to top: browned edge, then golden face -->
   <rect x="4" y="43" width="56" height="17" rx="8.5" fill="#b8671f"/>
   <rect x="4" y="43" width="56" height="11" rx="5.5" fill="#e9a94b"/>
@@ -11,4 +13,5 @@
   <!-- butter -->
   <path d="M32 6l12 5.500v5L32 22l-12-5.500v-5z" fill="#f0cf3c"/>
   <path d="M32 6l12 5.500L32 17l-12-5.500z" fill="#fff08a"/>
+  </g>
 </svg>
