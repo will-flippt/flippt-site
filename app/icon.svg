@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- stack, bottom to top: browned edge, then golden face -->
+  <rect x="4" y="43" width="56" height="17" rx="8.5" fill="#b8671f"/>
+  <rect x="4" y="43" width="56" height="11" rx="5.5" fill="#e9a94b"/>
+  <rect x="4" y="28" width="56" height="17" rx="8.5" fill="#b8671f"/>
+  <rect x="4" y="28" width="56" height="11" rx="5.5" fill="#e9a94b"/>
+  <rect x="4" y="13" width="56" height="19" rx="9.5" fill="#b8671f"/>
+  <ellipse cx="32" cy="18" rx="28" ry="12" fill="#f5c469"/>
+  <!-- syrup -->
+  <path d="M13 17c0-5 8-8 19-8s19 3 19 8c0 3-1 4-1 7v11a4 4 0 0 1-8 0v-7c0-3-5-3-5 0v17a4.500 4.500 0 0 1-9 0V28c0-3-4-3-4-1v3a4 4 0 0 1-8 0v-6c0-3-3-4-3-7z" fill="#7a3510"/>
+  <!-- butter -->
+  <path d="M32 6l12 5.500v5L32 22l-12-5.500v-5z" fill="#f0cf3c"/>
+  <path d="M32 6l12 5.500L32 17l-12-5.500z" fill="#fff08a"/>
+</svg>
