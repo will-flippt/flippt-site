@@ -1,23 +1,24 @@
 import Link from "next/link";
-import { Fredoka } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { HeroChart } from "./_home/HeroChart";
 import { Pancake } from "./_home/Pancake";
 import "./_home/home.css";
 
-const fredoka = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--round" });
+const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--display" });
+const text = Inter({ subsets: ["latin"], variable: "--text" });
 
 const STEPS = [
-  ["📣", "Announced", "We spot new shows the moment they're announced, and when tickets go on sale.", "#ffe9a8"],
-  ["🎟️", "On sale", "Face value and resale prices, checked again and again, for every show we track.", "#d8ecff"],
-  ["🔥", "Sold out", "The second face value runs dry, we see it, and how high resale jumps.", "#ffd9c7"],
-  ["🥞", "Flip", "Right up to showtime we follow the price, so you know when to sell.", "#e3f7d4"],
+  ["📣", "Announced", "We spot new shows the moment they're announced, and when tickets go on sale.", "#fff1df"],
+  ["🎟️", "On sale", "Face value and resale prices, checked again and again, for every show we track.", "#ffe6d1"],
+  ["🔥", "Sold out", "The second face value runs dry, we see it, and how high resale jumps.", "#ffd6bd"],
+  ["🥞", "Flip", "Right up to showtime we follow the price, so you know when to sell.", "#fff4e8"],
 ];
 
 const FLOATIES = ["🥞", "🧈", "🍯", "🎟️", "✨", "🥞", "🎸", "✨", "🧈", "🎤"];
 
 export default function Home() {
   return (
-    <div className={`home ${fredoka.variable}`}>
+    <div className={`home ${display.variable} ${text.variable}`}>
       <div className="floaties" aria-hidden="true">
         {FLOATIES.map((f, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{f}</span>)}
       </div>
