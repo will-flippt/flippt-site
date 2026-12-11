@@ -8,10 +8,10 @@ const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["500", "700",
 const text = Inter({ subsets: ["latin"], variable: "--text" });
 
 const STEPS = [
-  ["📣", "Announced", "We spot new shows the moment they're announced, and when tickets go on sale.", "#ffe9a8"],
-  ["🎟️", "On sale", "Face value and resale prices, checked again and again, for every show we track.", "#d8ecff"],
-  ["🔥", "Sold out", "The second face value runs dry, we see it, and how high resale jumps.", "#ffd9c7"],
-  ["🥞", "Flip", "Right up to showtime we follow the price, so you know when to sell.", "#e3f7d4"],
+  ["📣", "Announced", "We spot new shows the moment they're announced, and when tickets go on sale.", "#fff1df"],
+  ["🎟️", "On sale", "Face value and resale prices, checked again and again, for every show we track.", "#ffe6d1"],
+  ["🔥", "Sold out", "The second face value runs dry, we see it, and how high resale jumps.", "#ffd6bd"],
+  ["🥞", "Flip", "Right up to showtime we follow the price, so you know when to sell.", "#fff4e8"],
 ];
 
 const FLOATIES = ["🥞", "🧈", "🍯", "🎟️", "✨", "🥞", "🎸", "✨", "🧈", "🎤"];
