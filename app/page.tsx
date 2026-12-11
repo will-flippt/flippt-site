@@ -1,110 +1,68 @@
 import Link from "next/link";
+import { Fredoka } from "next/font/google";
+import { HeroChart } from "./_home/HeroChart";
+import { Pancake } from "./_home/Pancake";
+import "./_home/home.css";
 
-// Flippt landing page
+const fredoka = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--round" });
+
+const STEPS = [
+  ["📣", "Announced", "We spot new shows the moment they're announced, and when tickets go on sale.", "#ffe9a8"],
+  ["🎟️", "On sale", "Face value and resale prices, checked again and again, for every show we track.", "#d8ecff"],
+  ["🔥", "Sold out", "The second face value runs dry, we see it, and how high resale jumps.", "#ffd9c7"],
+  ["🥞", "Flip", "Right up to showtime we follow the price, so you know when to sell.", "#e3f7d4"],
+];
+
+const FLOATIES = ["🥞", "🧈", "🍯", "🎟️", "✨", "🥞", "🎸", "✨", "🧈", "🎤"];
+
 export default function Home() {
   return (
-    <>
-      <main
-        style={{
-          maxWidth: 640,
-          width: "100%",
-          margin: "auto",
-          padding: "96px 24px 64px",
-        }}
-      >
-        <div
-          style={{
-            fontWeight: 800,
-            fontSize: 22,
-            letterSpacing: "-0.02em",
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          <span
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: 3,
-              background: "var(--accent)",
-              display: "inline-block",
-            }}
-          />
-          Flippt
-        </div>
-        <h1
-          style={{
-            fontSize: "clamp(34px, 6vw, 52px)",
-            lineHeight: 1.08,
-            letterSpacing: "-0.03em",
-            margin: "56px 0 20px",
-            fontWeight: 750,
-          }}
-        >
-          Market data for <span style={{ color: "var(--accent)" }}>live music</span>.
-        </h1>
-        <p style={{ color: "var(--muted)", fontSize: 19, maxWidth: "34em" }}>
-          Flippt tracks artist popularity and concert ticket markets every day,
-          to see how demand for a show builds before tickets sell out.
-        </p>
-        <ul
-          style={{
-            listStyle: "none",
-            padding: 0,
-            margin: "48px 0 0",
-            borderTop: "1px solid var(--line)",
-          }}
-        >
-          {[
-            ["Popularity", "Daily chart and listener data across major markets."],
-            ["Primary sales", "Event status, on-sale and presale dates, face-value ranges."],
-            ["Resale", "Daily secondary-market prices and listing counts."],
-          ].map(([title, desc]) => (
-            <li
-              key={title}
-              style={{
-                padding: "18px 0",
-                borderBottom: "1px solid var(--line)",
-                display: "grid",
-                gridTemplateColumns: "140px 1fr",
-                gap: 16,
-              }}
-            >
-              <b style={{ fontWeight: 600 }}>{title}</b>
-              <span style={{ color: "var(--muted)" }}>{desc}</span>
-            </li>
-          ))}
-        </ul>
-        <div style={{ marginTop: 48 }}>
-          <Link
-            href="/dashboard"
-            style={{
-              display: "inline-block",
-              padding: "12px 28px",
-              background: "var(--accent)",
-              color: "#111",
-              fontWeight: 700,
-              borderRadius: 6,
-              fontSize: 15,
-            }}
-          >
-            View Dashboard →
-          </Link>
-        </div>
+    <div className={`home ${fredoka.variable}`}>
+      <div className="floaties" aria-hidden="true">
+        {FLOATIES.map((f, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{f}</span>)}
+      </div>
+
+      <header className="nav">
+        <Link href="/" className="brand" aria-label="Flippt home">
+          <Pancake size={44} className="logo" />
+          <span>flippt</span>
+        </Link>
+        <Link href="/login" className="cook small">Let&apos;s cook 🍳</Link>
+      </header>
+
+      <main>
+        <section className="hero">
+          <div className="pitch">
+            <p className="kicker">Concert tickets, fresh off the griddle</p>
+            <h1>
+              Know which shows will <span className="sizzle">sell out</span> before they do.
+            </h1>
+            <p className="lede">
+              Flippt watches thousands of shows from the day they&apos;re announced to the night they play:
+              face value, resale prices and sell-outs, every day. So you know which ones are about to pop.
+            </p>
+            <Link href="/login" className="cook">Let&apos;s cook 🍳</Link>
+          </div>
+          <HeroChart />
+        </section>
+
+        <section className="steps">
+          <h2>The life of a show <span aria-hidden="true">🎶</span></h2>
+          <ol>
+            {STEPS.map(([icon, title, text, bg], i) => (
+              <li key={title} style={{ "--bg": bg, "--tilt": `${[-1.5, 1, -0.8, 1.6][i]}deg` } as React.CSSProperties}>
+                <span className="icon" aria-hidden="true">{icon}</span>
+                <b>{title}</b>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </main>
-      <footer
-        style={{
-          maxWidth: 640,
-          width: "100%",
-          margin: "0 auto",
-          padding: "24px 24px 32px",
-          color: "var(--muted)",
-          fontSize: 14,
-        }}
-      >
-        © 2026 Flippt
+
+      <footer>
+        <Pancake size={22} /> © 2026 Flippt · made with butter
       </footer>
-    </>
+    </div>
   );
 }
