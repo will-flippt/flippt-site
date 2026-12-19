@@ -67,5 +67,39 @@ async function getJson<T>(name: string): Promise<T | null> {
   }
 }
 
+/** One hourly run of flippt-data's watch job (flippt_data/run_report.py summary). Written after every run. */
+export type Bucket = "unknown" | "failed" | "no_stubhub";
+export interface RunExample {
+  name: string | null;
+  venue: string | null;
+  date: string | null;
+  url: string | null;
+  site: string | null;
+  check: string;
+  group: string; // full | sparse
+  list: "list" | "sample" | "live"; // on our artist list | test sample | fringe artist sample
+  status: string;
+  why: string;
+  stubhub_url: string | null;
+}
+export interface Run {
+  started: string;
+  checks: number;
+  status: Record<string, number>; // on_sale, unknown, resale_only, sold_out, failed, and rarer ones (vip_only…)
+  groups: { group: string; check: string; checks: number }[];
+  stubhub: { attempts: number; because: { sold_now: number; unknown: number }; result: Record<string, number> };
+  new_sellouts: number;
+  credits: { run: number; today: number; cap: number; waiting: number };
+  watching: { shows: number; seen_sold_out: number };
+  reasons: Record<Bucket, [string, number][]>;
+  examples: Record<Bucket, RunExample[]>;
+  on_list: Record<Bucket, number>;
+}
+export interface RunsResponse {
+  updated_at: string;
+  runs: Run[]; // newest first, last 7 days
+}
+
 export const getShows = () => getJson<Omit<ShowsResponse, "jobs">>("shows.json");
+export const getRuns = () => getJson<RunsResponse>("runs.json");
 export const getJobs = () => getJson<Jobs>("jobs.json");

@@ -47,6 +47,9 @@ export default async function DashboardLayout({
           <Link href="/dashboard" style={{ color: "var(--muted)" }}>
             Dashboard
           </Link>
+          <Link href="/dashboard/runs" style={{ color: "var(--muted)" }}>
+            Runs
+          </Link>
           <form action={logout}>
             <button style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "var(--muted)", cursor: "pointer" }}>
               Log out
