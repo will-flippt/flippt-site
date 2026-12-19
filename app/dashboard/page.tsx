@@ -6,7 +6,9 @@ import { PriceChart, Spark } from "./PriceChart";
 import "./dashboard.css";
 
 const HOUR = 36e5, DAY = 864e5, PAGE = 25;
-const TABS: [Stage, string][] = [["face", "Face value available"], ["soon", "On sale soon"], ["sold_out", "Sold out"]];
+type Tab = Stage | "ga";
+const TABS: [Tab, string][] = [["face", "Face value available"], ["soon", "On sale soon"], ["sold_out", "Sold out"], ["ga", "GA only"]];
+const inTab = (s: Show, t: Tab) => (t === "ga" ? s.ga_venue === true : s.stage === t);
 type Sort = "heat" | "start" | "onsale";
 
 const money = (n: number | null) => (n == null ? "–" : `$${Math.round(n).toLocaleString()}`);
@@ -46,7 +48,7 @@ function Status({ s, now }: { s: Show; now: number }) {
       {s.stage === "sold_out" && <span className="pill warn">✕ {s.confirmed ? "Sold out" : "Likely sold out"}</span>}
       {s.stage !== "soon" && <span className="pill">{s.resale != null ? "On resale" : "No resale seen yet"}</span>}
       <span className="pill">Show {until(s.start, now)}</span>
-      {s.ga && <span className="pill">GA</span>}
+      {s.ga_venue ? <span className="pill">All-GA venue</span> : s.ga && <span className="pill">GA</span>}
     </div>
   );
 }
@@ -95,9 +97,9 @@ function Card({ s, now }: { s: Show; now: number }) {
 export default function DashboardPage() {
   const [data, setData] = useState<ShowsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Stage>("face");
+  const [tab, setTab] = useState<Tab>("face");
   const [q, setQ] = useState("");
-  const [sorts, setSorts] = useState<Record<Stage, Sort>>({ face: "heat", soon: "onsale", sold_out: "heat" });
+  const [sorts, setSorts] = useState<Record<Tab, Sort>>({ face: "heat", soon: "onsale", sold_out: "heat", ga: "heat" });
   const [limit, setLimit] = useState(PAGE);
   const [now, setNow] = useState(0);
   const sort = sorts[tab];
@@ -125,7 +127,7 @@ export default function DashboardPage() {
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return live
-      .filter((s) => s.stage === tab && (!needle || `${s.artist} ${s.name} ${s.venue} ${s.city} ${s.state}`.toLowerCase().includes(needle)))
+      .filter((s) => inTab(s, tab) && (!needle || `${s.artist} ${s.name} ${s.venue} ${s.city} ${s.state}`.toLowerCase().includes(needle)))
       .sort((a, b) => {
         const byHeat = (b.heat ?? -1) - (a.heat ?? -1);
         if (sort === "start") return a.start.localeCompare(b.start);
@@ -153,7 +155,7 @@ export default function DashboardPage() {
       <div className="tabs" role="tablist">
         {TABS.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setLimit(PAGE); }}>
-            {label} <span>{live.filter((s) => s.stage === k).length}</span>
+            {label} <span>{live.filter((s) => inTab(s, k)).length}</span>
           </button>
         ))}
       </div>
@@ -174,6 +176,8 @@ export default function DashboardPage() {
       <p className="note">
         Heat is a rule of thumb, not a prediction yet: mostly how far resale sits above face, plus whether resale prices are rising and
         listings shrinking. For sold-out shows it&apos;s only those last two. Prices are the cheapest ticket we saw, before selling fees.
+        GA only: shows at venues that are all standing room, like the 9:30 Club, where at least 95% of every ticket listing we&apos;ve
+        seen there, on any show, is general admission. Venues we&apos;ve seen too few listings at aren&apos;t included.
       </p>
     </>
   );
