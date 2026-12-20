@@ -32,6 +32,7 @@ export interface Show {
   city: string | null;
   state: string | null;
   ga: boolean | null;
+  ga_venue: boolean | null; // the venue is all standing GA (9:30 Club): ≥95% of every listing seen there is GA; null = too few seen
   listeners: number | null;
   url: string | null;
   stubhub_url: string | null;
