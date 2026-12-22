@@ -24,6 +24,11 @@ const ago = (iso: string, now: number) => {
   const h = (now - new Date(iso).getTime()) / HOUR;
   return h < 1 ? "just now" : h < 48 ? `${plural(Math.round(h), "hour")} ago` : `${plural(Math.round(h / 24), "day")} ago`;
 };
+// The public on-sale, once it's passed; blank when we don't know it.
+const wentOnSale = (s: Show, now: number) =>
+  s.onsale && new Date(s.onsale).getTime() <= now
+    ? new Date(s.onsale).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+    : "";
 const showDate = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -62,7 +67,7 @@ function Card({ s, now }: { s: Show; now: number }) {
         <div className="who">
           <h2>{s.artist}</h2>
           <p>{s.venue}{s.city ? `, ${s.city}` : ""}{s.state ? `, ${s.state}` : ""}</p>
-          <p>{showDate(s.date)}{s.checked_at && ` · checked ${ago(s.checked_at, now)}`}</p>
+          <p>{showDate(s.date)}{wentOnSale(s, now) && ` · went on sale ${wentOnSale(s, now)}`}{s.checked_at && ` · checked ${ago(s.checked_at, now)}`}</p>
           <Status s={s} now={now} />
         </div>
         {s.stage !== "soon" && (
@@ -82,7 +87,7 @@ function Card({ s, now }: { s: Show; now: number }) {
         <div className="more">
           {s.name !== s.artist && <p className="muted">{s.name}</p>}
           {s.why.length > 0 && <p>{s.why.join(" · ")}</p>}
-          {s.stage === "soon" && s.onsale && <p>On sale {new Date(s.onsale).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })}</p>}
+          {s.onsale && <p>{new Date(s.onsale).getTime() > now ? "Goes on sale" : "Went on sale"} {new Date(s.onsale).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })}</p>}
           <PriceChart show={s} />
           <div className="links">
             {s.url && <a href={s.url} target="_blank" rel="noreferrer">Tickets</a>}
