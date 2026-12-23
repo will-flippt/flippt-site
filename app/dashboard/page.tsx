@@ -29,6 +29,28 @@ const wentOnSale = (s: Show, now: number) =>
   s.onsale && new Date(s.onsale).getTime() <= now
     ? new Date(s.onsale).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
     : "";
+const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+
+function Fact({ label, main, sub }: { label: string; main: string; sub?: string }) {
+  return (
+    <div className="fact">
+      <span>{label}</span>
+      <b>{main}</b>
+      {sub && <small>{sub}</small>}
+    </div>
+  );
+}
+
+// The ticket link's site by name: "Ticketmaster", not "Tickets"
+const SELLERS: [RegExp, string][] = [[/ticketmaster\./, "Ticketmaster"], [/ticketweb\./, "TicketWeb"], [/axs\.com/, "AXS"],
+  [/etix\.com/, "Etix"], [/seetickets\./, "See Tickets"], [/eventbrite\./, "Eventbrite"], [/dice\.fm/, "DICE"]];
+const seller = (url: string) => {
+  const host = (() => { try { return new URL(url).hostname; } catch { return ""; } })();
+  return SELLERS.find(([re]) => re.test(host))?.[1] ?? (host.replace(/^www\./, "") || "Tickets");
+};
+
 const showDate = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -85,14 +107,37 @@ function Card({ s, now }: { s: Show; now: number }) {
       </button>
       {open && (
         <div className="more">
-          {s.name !== s.artist && <p className="muted">{s.name}</p>}
-          {s.why.length > 0 && <p>{s.why.join(" · ")}</p>}
-          {s.onsale && <p>{new Date(s.onsale).getTime() > now ? "Goes on sale" : "Went on sale"} {new Date(s.onsale).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })}</p>}
-          <PriceChart show={s} />
-          <div className="links">
-            {s.url && <a href={s.url} target="_blank" rel="noreferrer">Tickets</a>}
-            {s.stubhub_url && <a href={s.stubhub_url} target="_blank" rel="noreferrer">StubHub</a>}
+          {s.name !== s.artist && <h3 className="tour">{s.name}</h3>}
+          <div className="facts">
+            <Fact label={s.onsale && new Date(s.onsale).getTime() > now ? "Goes on sale" : "Went on sale"}
+                  main={s.onsale ? longDate(s.onsale) : "Unknown"} sub={s.onsale ? clock(s.onsale) : "not announced to us"} />
+            <Fact label="Show" main={longDate(s.start)} sub={`${clock(s.start)} · ${until(s.start, now)}`} />
+            <Fact label="Venue" main={s.venue} sub={[s.city, s.state].filter(Boolean).join(", ") + (s.ga_venue ? " · all-GA venue" : s.ga ? " · GA" : "")} />
+            <Fact label="Last checked" main={s.checked_at ? ago(s.checked_at, now) : "Not yet"} sub={plural(s.readings, "reading")} />
           </div>
+          {s.why.length > 0 && (
+            <section>
+              <h4>Signals</h4>
+              <ul className="signals">
+                {s.why.map((w) => {
+                  const dir = /\b(up|above|rising|sold out)\b/i.test(w) ? "up" : /\b(down|below|falling)\b/i.test(w) ? "down" : "flat";
+                  // green = good for a flip: prices up, or fewer resale listings (supply drying up)
+                  const good = dir !== "flat" && (/listings/i.test(w) ? dir === "down" : dir === "up");
+                  return <li key={w} className={dir === "flat" ? "" : good ? "good" : "bad"}><i aria-hidden>{dir === "up" ? "▲" : dir === "down" ? "▼" : "•"}</i>{w}</li>;
+                })}
+              </ul>
+            </section>
+          )}
+          <section>
+            <h4>Prices</h4>
+            <PriceChart show={s} />
+          </section>
+          {(s.url || s.stubhub_url) && (
+            <div className="links">
+              {s.url && <a className="btn" href={s.url} target="_blank" rel="noreferrer">{seller(s.url)} ↗</a>}
+              {s.stubhub_url && <a className="btn" href={s.stubhub_url} target="_blank" rel="noreferrer">StubHub ↗</a>}
+            </div>
+          )}
         </div>
       )}
     </article>
