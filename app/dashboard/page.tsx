@@ -43,6 +43,14 @@ function Fact({ label, main, sub }: { label: string; main: string; sub?: string 
   );
 }
 
+// The ticket link's site by name: "Ticketmaster", not "Tickets"
+const SELLERS: [RegExp, string][] = [[/ticketmaster\./, "Ticketmaster"], [/ticketweb\./, "TicketWeb"], [/axs\.com/, "AXS"],
+  [/etix\.com/, "Etix"], [/seetickets\./, "See Tickets"], [/eventbrite\./, "Eventbrite"], [/dice\.fm/, "DICE"]];
+const seller = (url: string) => {
+  const host = (() => { try { return new URL(url).hostname; } catch { return ""; } })();
+  return SELLERS.find(([re]) => re.test(host))?.[1] ?? (host.replace(/^www\./, "") || "Tickets");
+};
+
 const showDate = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -126,7 +134,7 @@ function Card({ s, now }: { s: Show; now: number }) {
           </section>
           {(s.url || s.stubhub_url) && (
             <div className="links">
-              {s.url && <a className="btn" href={s.url} target="_blank" rel="noreferrer">Tickets ↗</a>}
+              {s.url && <a className="btn" href={s.url} target="_blank" rel="noreferrer">{seller(s.url)} ↗</a>}
               {s.stubhub_url && <a className="btn" href={s.stubhub_url} target="_blank" rel="noreferrer">StubHub ↗</a>}
             </div>
           )}
