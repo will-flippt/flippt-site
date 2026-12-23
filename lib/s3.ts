@@ -44,6 +44,9 @@ export interface Show {
   series: Partial<Record<SeriesKey, Point[]>>;
   heat: number | null;
   why: string[];
+  list?: "list" | "sample" | "live"; // on our artist list, or the off-list sample / fringe acts
+  // seen on sale at face, then sold out: when we last saw face value, at what price, and first saw it gone
+  sold_on_watch?: { face_last_seen: string; face_last: number; sold_out_seen: string } | null;
 }
 
 /** Written hourly by flippt-data's watchdog: which scheduled jobs have failed or are overdue. */
