@@ -12,9 +12,10 @@
   text-transform: inherit; cursor: pointer; }
 .shell-nav a:hover, .shell-nav button:hover { color: var(--accent); text-decoration: none; text-shadow: var(--glow-c); }
 .shell-main { flex: 1; padding: 32px 24px; max-width: 1200px; width: 100%; margin: 0 auto; }
-@media (max-width: 520px) {
-  .shell-top { padding: 12px 16px; }
+@media (max-width: 620px) {
+  .shell-top { padding: 12px 16px; flex-wrap: wrap; row-gap: 8px; }
+  .shell-nav { width: 100%; justify-content: space-between; }
   .shell-brand { font-size: 17px; }
-  .shell-nav { gap: 14px; font-size: 12px; }
+  .shell-nav { gap: 10px; font-size: 12px; }
   .shell-main { padding: 24px 16px; }
 }
