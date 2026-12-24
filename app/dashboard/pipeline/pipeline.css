@@ -1,0 +1,30 @@
+.flow { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.flow > li { position: relative; padding-left: 22px; min-width: 0; }
+.flow > li::before { content: ""; position: absolute; left: 5px; top: 34px; bottom: -6px; width: 2px;
+  background: linear-gradient(var(--accent), rgba(46, 242, 255, .1)); box-shadow: var(--glow-c); }
+.flow > li::after { content: ""; position: absolute; left: 0; top: 28px; width: 12px; height: 12px; border: 2px solid var(--accent);
+  background: var(--bg); transform: rotate(45deg); box-shadow: var(--glow-c); }
+.flow > li:last-child::before { display: none; }
+.flow .section span { color: var(--muted); margin-left: 8px; letter-spacing: .06em; }
+.split-bar { margin: 4px 0 12px; }
+.split-bar .bar { display: flex; gap: 2px; height: 16px; }
+.split-bar .bar i { display: block; min-width: 3px; border-radius: 2px; }
+.split-bar ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.split-bar li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.split-bar li > i { flex: none; width: 10px; height: 10px; margin-top: 6px; }
+.split-bar li b { font-family: var(--display); font-size: 18px; }
+.split-bar li small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.timeline svg { display: block; width: 100%; min-width: 720px; height: auto; }
+.timeline .phase { fill: rgba(46, 242, 255, .03); }
+.timeline .phase-name { fill: var(--amber); letter-spacing: .08em; text-transform: uppercase; }
+.timeline .moment { stroke: rgba(255, 46, 151, .5); stroke-dasharray: 3 4; }
+.timeline .lane-name { fill: var(--fg); font-family: var(--display); font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+.timeline .tick { font-size: 12px; }
+.timeline .tick.small { font-size: 10px; }
+.timeline circle { cursor: help; }
+.tiles.stages { margin-top: 12px; }
+table.sources td:first-child { white-space: nowrap; color: var(--accent); font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 720px) {
+  .split-bar ul { grid-template-columns: 1fr 1fr; }
+  table.sources td:first-child { white-space: normal; }
+}

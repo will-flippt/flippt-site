@@ -107,3 +107,62 @@ export interface RunsResponse {
 export const getShows = () => getJson<Omit<ShowsResponse, "jobs">>("shows.json");
 export const getRuns = () => getJson<RunsResponse>("runs.json");
 export const getJobs = () => getJson<Jobs>("jobs.json");
+
+/** Context.dev credits this billing month vs the plan (flippt-data flippt_data/usage.py). Written hourly. */
+export interface UsageDay {
+  day: string;
+  spent: number;
+  jobs: Record<string, number>;
+  budget: number | null; // that day's budget (a fixed 3,500 before it followed the balance)
+}
+export interface Usage {
+  generated_at: string;
+  plan: { name: string; credits: number; renews_day: number; usd: number };
+  budget: number; // today's: what was left when today began, over the days to renewal
+  cycle: { start: string; renews: string; days: number; days_left: number };
+  days: UsageDay[];
+  spent: number;
+  balance: { credits: number; at: string; day: string } | null; // what Context.dev last said is left
+  left_now: number;
+  pace: number; // average a day, last `pace_days` full days
+  pace_days: number;
+  projected_left: number; // at renewal, at this pace
+  extra_reads: number; // page reads that leftover buys
+  page_read: number; // credits a page read costs
+}
+
+/** Where shows come from and where each watched one is in its life (flippt-data onsale_watch.pipeline_summary). */
+export type Group = "full" | "sparse" | "panel";
+export interface Pipeline {
+  generated_at: string;
+  artists: { ranked: number; active: number; dormant: number; not_on_tm: number; live_draw: number };
+  feeds: { onsale: number; onsale_upcoming: number; closing: number; shows: number };
+  classes: Partial<Record<"list" | "live" | "sample" | "skipped", number>>; // every show in the two feeds
+  upcoming: Partial<Record<"list" | "live" | "sample" | "skipped", number>>; // on-sale feed, not on sale yet
+  watched: {
+    shows: number;
+    by_list: Partial<Record<"list" | "live" | "sample" | "panel", number>>;
+    by_group: Partial<Record<Group, number>>;
+    sold_out_seen: number;
+    stopped_off_list: number;
+  };
+  stages: Record<"opening" | "middle" | "closing" | "sold_out", Record<Group, number>>;
+  schedule: {
+    opening_h: number[];
+    closing_h: number[];
+    sparse_opening_h: number[];
+    sparse_closing_h: number[];
+    middle_every_d: number;
+    resale_every_h: number;
+    resale_near_h: number;
+    resale_near_every_h: number;
+    panel_hours_utc: number[];
+    full_share: number;
+    off_list_share: number;
+    marquee_acts: number;
+    credits_per_read: number;
+  };
+}
+
+export const getUsage = () => getJson<Usage>("usage.json");
+export const getPipeline = () => getJson<Pipeline>("pipeline.json");

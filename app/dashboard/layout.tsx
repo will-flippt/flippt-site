@@ -20,6 +20,8 @@ export default async function DashboardLayout({
         </Link>
         <nav className="shell-nav">
           <Link href="/dashboard">Dashboard</Link>
+          <Link href="/dashboard/usage">Usage</Link>
+          <Link href="/dashboard/pipeline">Pipeline</Link>
           <Link href="/dashboard/runs">Runs</Link>
           <form action={logout}>
             <button>Log out</button>
