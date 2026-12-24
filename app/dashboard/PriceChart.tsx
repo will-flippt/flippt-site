@@ -4,10 +4,10 @@ import { useState } from "react";
 import type { Point, SeriesKey, Show } from "@/lib/s3";
 
 export const SERIES: Record<SeriesKey, { label: string; color: string }> = {
-  face: { label: "Face value", color: "#338ced" },
-  stubhub: { label: "StubHub", color: "#e76624" },
-  tm_resale: { label: "Ticketmaster resale", color: "#00a888" },
-  seatgeek: { label: "SeatGeek", color: "#d28e05" },
+  face: { label: "Face value", color: "#2ef2ff" },
+  stubhub: { label: "StubHub", color: "#ff2e97" },
+  tm_resale: { label: "Ticketmaster resale", color: "#ffb347" },
+  seatgeek: { label: "SeatGeek", color: "#a78bfa" },
 };
 const KEYS = Object.keys(SERIES) as SeriesKey[];
 const ms = (p: Point) => new Date(p[0]).getTime();
@@ -40,8 +40,8 @@ export function Spark({ show }: { show: Show }) {
         const ps = show.series[k]!, last = ps[ps.length - 1];
         return (
           <g key={k}>
-            <polyline fill="none" stroke={SERIES[k].color} strokeWidth={2} points={ps.map((p) => `${x(ms(p))},${y(p[1])}`).join(" ")} />
-            <circle cx={x(ms(last))} cy={y(last[1])} r={4} fill={SERIES[k].color} stroke="var(--card)" strokeWidth={2} />
+            <polyline fill="none" stroke={SERIES[k].color} strokeWidth={2} className="glow" style={{ color: SERIES[k].color }} points={ps.map((p) => `${x(ms(p))},${y(p[1])}`).join(" ")} />
+            <circle cx={x(ms(last))} cy={y(last[1])} r={4} fill={SERIES[k].color} stroke="var(--bg)" strokeWidth={2} />
           </g>
         );
       })}
@@ -86,9 +86,9 @@ export function PriceChart({ show }: { show: Show }) {
           {hover != null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={h - pad.b} stroke="var(--muted)" />}
           {keys.map((k) => (
             <g key={k}>
-              <polyline fill="none" stroke={SERIES[k].color} strokeWidth={2} points={show.series[k]!.map((p) => `${x(ms(p))},${y(p[1])}`).join(" ")} />
+              <polyline fill="none" stroke={SERIES[k].color} strokeWidth={2} className="glow" style={{ color: SERIES[k].color }} points={show.series[k]!.map((p) => `${x(ms(p))},${y(p[1])}`).join(" ")} />
               {show.series[k]!.map((p) => (
-                <circle key={p[0]} cx={x(ms(p))} cy={y(p[1])} r={4.5} fill={SERIES[k].color} stroke="var(--card)" strokeWidth={2} />
+                <circle key={p[0]} cx={x(ms(p))} cy={y(p[1])} r={4.5} fill={SERIES[k].color} stroke="var(--bg)" strokeWidth={2} />
               ))}
             </g>
           ))}

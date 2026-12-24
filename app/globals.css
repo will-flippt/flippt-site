@@ -1,22 +1,38 @@
+/* The whole site's theme: neon on a night-city dark (cyan = face value, magenta = resale). */
 :root {
-  --bg: #0e0e0f;
-  --fg: #f2f2ee;
-  --muted: #9a9a94;
-  --accent: #d4ff3f;
-  --line: #26262a;
-  --card: #161618;
+  --bg: #07070f;
+  --fg: #e6ecff;
+  --muted: #8b91b5;
+  --accent: #2ef2ff;
+  --hot: #ff2e97;
+  --amber: #ffb347;
+  --line: #1f2340;
+  --card: rgba(14, 15, 32, 0.86);
+  --glow-c: 0 0 12px rgba(46, 242, 255, 0.45);
+  --glow-m: 0 0 14px rgba(255, 46, 151, 0.5);
 }
 
 * { box-sizing: border-box; margin: 0; }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(255, 46, 151, 0.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(46, 242, 255, 0.08), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--fg);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--text), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 17px;
   line-height: 1.6;
   min-height: 100vh;
 }
 
+/* faint scanlines over every page */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+a:hover { text-decoration: underline; text-shadow: var(--glow-c); }
+::selection { background: var(--hot); color: #fff; }

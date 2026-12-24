@@ -8,11 +8,11 @@ import { useEffect, useState } from "react";
 const PH = { announced: 0.02, presale: 0.15, onsale: 0.29, soldout: 0.58, flip: 0.94 };
 type Stage = keyof typeof PH;
 const STAGES: [Stage, string, string][] = [
-  ["announced", "📣", "Announced"],
-  ["presale", "🔑", "Presale"],
-  ["onsale", "🎟️", "On sale"],
-  ["soldout", "🔥", "Sold out"],
-  ["flip", "🥞", "Flip!"],
+  ["announced", "01", "Announced"],
+  ["presale", "02", "Presale"],
+  ["onsale", "03", "On sale"],
+  ["soldout", "04", "Sold out"],
+  ["flip", "05", "Flip"],
 ];
 const FACE = 45;
 const PLAY = 12000, HOLD = 2600, FADE = 500, LOOP = PLAY + HOLD + FADE;
@@ -56,7 +56,7 @@ function path(f: (u: number) => number | null, upto: number, x: (u: number) => n
 const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
   a: (i / 18) * Math.PI * 2 + (i % 3) * 0.3,
   d: 30 + ((i * 7) % 24),
-  c: ["#ffd84d", "#e0560b", "#2b6cd4", "#ff8fb1", "#7ed957"][i % 5],
+  c: ["#ff2e97", "#2ef2ff", "#ffb347", "#ff2e97", "#e6ecff"][i % 5],
 }));
 
 export function HeroChart() {
@@ -107,10 +107,10 @@ export function HeroChart() {
     <figure className={`chart${fading ? " fading" : ""}`}>
       <div className="chart-top">
         <div>
-          <b>Butter &amp; the Syrups</b>
-          <span>The Griddle · Fri night</span>
+          <b>Static Bloom</b>
+          <span>Hall 9 · Fri 23:00</span>
         </div>
-        <span className="countdown">{u >= 1 ? "🎤 Showtime!" : `${days} days to show`}</span>
+        <span className="countdown">{u >= 1 ? "SHOWTIME" : `T-${days} days`}</span>
       </div>
 
       <ol className="stages" aria-hidden="true">
@@ -135,10 +135,10 @@ export function HeroChart() {
           </g>
         ))}
 
-        {STAGES.map(([k, icon]) => passed(k) && (
+        {STAGES.map(([k]) => passed(k) && (
           <g key={`${k}-${loop}`} className="marker">
             <line x1={x(PH[k])} x2={x(PH[k])} y1={T - 4} y2={H - B} />
-            {k !== "flip" && <text x={x(PH[k])} y={T - 10} textAnchor="middle" className="pop">{icon}</text>}
+            {k !== "flip" && <text x={x(PH[k])} y={T - 10} textAnchor="middle" className="pop">◆</text>}
           </g>
         ))}
 
@@ -151,7 +151,7 @@ export function HeroChart() {
         {soldOut && (
           <g key={`so-${loop}`} transform={`translate(${x(PH.soldout) + 10} ${y(FACE) + 38})`}>
             <g className="stamp">
-              <rect x="0" y="-17" width="104" height="26" rx="5" />
+              <rect x="0" y="-17" width="104" height="26" rx="1" />
               <text x="52" y="2" textAnchor="middle">SOLD OUT</text>
             </g>
           </g>
@@ -159,7 +159,7 @@ export function HeroChart() {
         {soldOut && (
           <g key={`cf-${loop}`} transform={`translate(${x(PH.soldout + 0.03)} ${y(resale(PH.soldout + 0.03) ?? 0)})`}>
             {CONFETTI.map((c, i) => (
-              <rect key={i} className="confetti" x="-2.5" y="-4" width="5" height="8" rx="1.5" fill={c.c}
+              <rect key={i} className="confetti" x="-1.5" y="-1.5" width="3" height="3" fill={c.c}
                 style={{ "--dx": `${Math.cos(c.a) * c.d}px`, "--dy": `${Math.sin(c.a) * c.d}px`,
                   animationDelay: `${(i % 4) * 30}ms` } as React.CSSProperties} />
             ))}
@@ -172,23 +172,22 @@ export function HeroChart() {
 
         {u >= PH.presale && (
           <g transform={`translate(${tagX} ${fy - 11})`} className="tag">
-            <rect width="104" height="22" rx="11" />
+            <rect width="104" height="22" rx="2" />
             <circle cx="12" cy="11" r="4" className={soldOut ? "gone-fill" : "face-fill"} />
-            <text x="22" y="15">{soldOut ? "Face: gone!" : `Face $${FACE}`}</text>
+            <text x="22" y="15">{soldOut ? "Face: gone" : `Face $${FACE}`}</text>
           </g>
         )}
         {r != null && (
           <g transform={`translate(${tagX} ${ry - 11})`} className="tag">
-            <rect width="104" height="22" rx="11" />
+            <rect width="104" height="22" rx="2" />
             <circle cx="12" cy="11" r="4" className="resale-fill" />
             <text x="22" y="15">Resale ${Math.round(r)}</text>
           </g>
         )}
 
         {flipped && (
-          <g key={`fl-${loop}`} transform={`translate(${x(u)} ${ry - 34})`}>
-            <g className="flipcake"><text textAnchor="middle" y="8" fontSize="26">🥞</text></g>
-            <text className="gain" textAnchor="middle" y="-22">+{gain}%</text>
+          <g key={`fl-${loop}`} transform={`translate(${x(u)} ${ry - 22})`}>
+            <text className="gain" textAnchor="middle" y="0">▲ +{gain}%</text>
           </g>
         )}
         <text x={L} y={H - 8} className="axis">Announced</text>

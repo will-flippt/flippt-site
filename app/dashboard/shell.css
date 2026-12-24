@@ -1,0 +1,20 @@
+/* Dashboard frame: same neon look as the landing page. */
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+.shell-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px;
+  border-bottom: 1px solid var(--line); background: rgba(7, 7, 15, 0.85); backdrop-filter: blur(6px);
+  position: sticky; top: 0; z-index: 10; box-shadow: 0 1px 0 rgba(46, 242, 255, 0.12), 0 8px 30px rgba(0, 0, 0, 0.4); }
+.shell-brand { display: flex; align-items: center; gap: 10px; color: var(--fg); font-family: var(--display); font-weight: 700;
+  font-size: 20px; letter-spacing: 0.18em; text-shadow: var(--glow-c); }
+.shell-brand:hover { text-decoration: none; }
+.shell-logo { filter: drop-shadow(0 0 5px rgba(46, 242, 255, 0.6)); }
+.shell-nav { display: flex; align-items: center; gap: 22px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.shell-nav a, .shell-nav button { color: var(--muted); background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit;
+  text-transform: inherit; cursor: pointer; }
+.shell-nav a:hover, .shell-nav button:hover { color: var(--accent); text-decoration: none; text-shadow: var(--glow-c); }
+.shell-main { flex: 1; padding: 32px 24px; max-width: 1200px; width: 100%; margin: 0 auto; }
+@media (max-width: 520px) {
+  .shell-top { padding: 12px 16px; }
+  .shell-brand { font-size: 17px; }
+  .shell-nav { gap: 14px; font-size: 12px; }
+  .shell-main { padding: 24px 16px; }
+}
