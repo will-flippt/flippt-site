@@ -59,29 +59,29 @@ function Timeline({ p }: { p: Pipeline }) {
   const close = (h: number) => ph.show - (Math.log(h + 1) / Math.log(s.closing_h[0] + 1)) * (ph.show - ph.last);
   const lanes: { key: string; name: string; color: string; sub: string; ticks: { x: number; label: string }[]; extra?: React.ReactNode }[] = [
     {
-      key: "full", name: "Full", color: C.full, sub: `${pct(s.full_share)} of shows`,
+      key: "full", name: "All reads", color: C.full, sub: `${pct(s.full_share)} of shows`,
       ticks: [...s.opening_h.map((h) => ({ x: open(h), label: `${hrs(h)} after on-sale` })),
               ...s.closing_h.map((h) => ({ x: close(h), label: `${hrs(h)} before show` }))],
       extra: <text x={(ph.mid + ph.last) / 2} y={52} textAnchor="middle" className="tick small">every {s.middle_every_d}d</text>,
     },
     {
-      key: "sparse", name: "Sparse", color: C.sparse, sub: `the other ${pct(1 - s.full_share)}`,
+      key: "sparse", name: "3 reads", color: C.sparse, sub: `the other ${pct(1 - s.full_share)}`,
       ticks: [...s.sparse_opening_h.map((h) => ({ x: open(h), label: `${hrs(h)} after on-sale` })),
               ...s.sparse_closing_h.map((h) => ({ x: close(h), label: `${hrs(h)} before show` }))],
     },
     {
-      key: "panel", name: "Panel", color: C.panel, sub: "twice a day",
+      key: "panel", name: "50 fixed", color: C.panel, sub: "twice a day",
       ticks: Array.from({ length: 24 }, (_, i) => ({ x: ph.on + ((ph.show - ph.on) * (i + 0.5)) / 24, label: `${s.panel_hours_utc.map((h) => `${String(h).padStart(2, "0")}:20`).join(" & ")} UTC, every day` })),
     },
     {
       key: "resale", name: "StubHub", color: C.live, sub: "once sold out",
       ticks: [
-        ...Array.from({ length: 8 }, (_, i) => ({ x: ph.mid - 40 + i * ((close(s.resale_near_h) - ph.mid + 40) / 8), label: `full: every ${s.resale_every_h}h once sold out` })),
-        ...Array.from({ length: 8 }, (_, i) => ({ x: close(s.resale_near_h) + i * ((ph.show - close(s.resale_near_h)) / 8), label: `full: every ${s.resale_near_every_h}h in the last ${hrs(s.resale_near_h)}` })),
+        ...Array.from({ length: 8 }, (_, i) => ({ x: ph.mid - 40 + i * ((close(s.resale_near_h) - ph.mid + 40) / 8), label: `all-reads shows: every ${s.resale_every_h}h once sold out` })),
+        ...Array.from({ length: 8 }, (_, i) => ({ x: close(s.resale_near_h) + i * ((ph.show - close(s.resale_near_h)) / 8), label: `all-reads shows: every ${s.resale_near_every_h}h in the last ${hrs(s.resale_near_h)}` })),
       ],
     },
     {
-      key: "spare", name: "Skipped", color: "#8b91b5", sub: "leftover credits",
+      key: "spare", name: "Untracked", color: "#8b91b5", sub: "off-list, leftovers",
       ticks: [{ x: open(24), label: "1 to 7 days after on-sale (once)" }, { x: close(24), label: "in the last 30 hours (once)" }],
     },
   ];
@@ -106,7 +106,7 @@ function Timeline({ p }: { p: Pipeline }) {
               <text x={8} y={y - 2} className="lane-name">{l.name}</text>
               <text x={8} y={y + 13} className="tick">{l.sub}</text>
               <line x1={ph.on} x2={ph.show} y1={y} y2={y} stroke="var(--line)" />
-              {l.key === "full" && <line x1={ph.mid + 8} x2={ph.last - 8} y1={y} y2={y} stroke={l.color} strokeDasharray="2 10" strokeWidth={6} strokeLinecap="round" opacity={0.6}><title>{`Middle stretch: one read every ${s.middle_every_d} days`}</title></line>}
+              {l.key === "full" && <line x1={ph.mid + 8} x2={ph.last - 8} y1={y} y2={y} stroke={l.color} strokeDasharray="2 10" strokeWidth={6} strokeLinecap="round" opacity={0.6}><title>{`Between: one read every ${s.middle_every_d} days`}</title></line>}
               {l.ticks.map((t, j) => (
                 <circle key={j} cx={t.x} cy={y} r={l.key === "panel" || l.key === "resale" ? 3 : 6} fill={l.color} stroke="var(--bg)" strokeWidth={2}>
                   <title>{`${l.name}: ${t.label}`}</title>
@@ -146,25 +146,25 @@ export default async function PipelinePage() {
 
       <Breakdown title="Why we track them" total={total} totalName="Tracked shows" parts={[
         { key: "list", name: "Artist on our list", value: p.watched.by_list.list ?? 0, color: C.list, note: "the artist is in the Spotify ranking" },
-        { key: "live", name: "Live-draw act", value: p.watched.by_list.live ?? 0, color: C.live, note: `off our list, but the act sold out or played back-to-back nights (${n(p.artists.live_draw)} acts)` },
-        { key: "sample", name: "Off-list sample", value: p.watched.by_list.sample ?? 0, color: C.sample, note: `a fixed ${pct(s.off_list_share)} of artists off our list` },
-        { key: "panel", name: "Panel", value: p.watched.by_list.panel ?? 0, color: C.panel, note: "the complete-data subsample" },
+        { key: "live", name: "Off-list artist that sold out a show", value: p.watched.by_list.live ?? 0, color: C.live, note: `or played two nights in a row at one venue. ${n(p.artists.live_draw)} artists so far; all their shows are tracked` },
+        { key: "sample", name: "Random off-list artist", value: p.watched.by_list.sample ?? 0, color: C.sample, note: `a fixed random ${pct(s.off_list_share)} of artists not on our list, to test whether they're worth tracking` },
+        { key: "panel", name: "One of 50 fixed shows", value: p.watched.by_list.panel ?? 0, color: C.panel, note: "read twice a day for a complete price history" },
       ]} />
 
       <Breakdown title="How often we read them" total={total} totalName="Tracked shows" parts={[
-        { key: "full", name: "Full", value: p.watched.by_group.full ?? 0, color: C.full,
-          note: `a random ${pct(s.full_share)}: ${s.opening_h.map(hrs).join(", ")} after the on-sale; every ${s.middle_every_d} days; ${s.closing_h.map(hrs).join(", ")} before the show; StubHub once sold out` },
-        { key: "sparse", name: "Sparse", value: p.watched.by_group.sparse ?? 0, color: C.sparse,
-          note: `the rest, and always the ${s.marquee_acts} biggest acts: ${s.sparse_opening_h.map(hrs).join(", ")} after the on-sale; ${s.sparse_closing_h.map(hrs).join(", ")} before the show` },
-        { key: "panel", name: "Panel", value: p.watched.by_group.panel ?? 0, color: C.panel,
-          note: `twice a day (${s.panel_hours_utc.map((h) => `${String(h).padStart(2, "0")}:20`).join(" and ")} UTC)` },
+        { key: "full", name: "All reads", value: p.watched.by_group.full ?? 0, color: C.full,
+          note: `a random ${pct(s.full_share)} of shows: ${s.opening_h.map(hrs).join(", ")} after the on-sale; every ${s.middle_every_d} days; ${s.closing_h.map(hrs).join(", ")} before the show; StubHub daily once sold out` },
+        { key: "sparse", name: "3 reads", value: p.watched.by_group.sparse ?? 0, color: C.sparse,
+          note: `the other ${pct(1 - s.full_share)}, and always the ${s.marquee_acts} biggest artists: ${s.sparse_opening_h.map(hrs).join(", ")} after the on-sale; ${s.sparse_closing_h.map(hrs).join(", ")} before the show` },
+        { key: "panel", name: "Twice a day", value: p.watched.by_group.panel ?? 0, color: C.panel,
+          note: `the 50 fixed shows (${s.panel_hours_utc.map((h) => `${String(h).padStart(2, "0")}:20`).join(" and ")} UTC)` },
       ]} />
 
       <Breakdown title="Where they are now" total={total} totalName="Tracked shows" parts={[
-        { key: "opening", name: "First 2 weeks on sale", value: sum(st.opening), color: "#2ef2ff", note: `${n(st.opening.full)} full · ${n(st.opening.sparse)} sparse · ${n(st.opening.panel)} panel` },
-        { key: "middle", name: "Middle", value: sum(st.middle), color: "#1f8fa0", note: `${n(st.middle.full)} full · ${n(st.middle.sparse)} sparse · ${n(st.middle.panel)} panel` },
-        { key: "closing", name: "Last week", value: sum(st.closing), color: "#a78bfa", note: `${n(st.closing.full)} full · ${n(st.closing.sparse)} sparse · ${n(st.closing.panel)} panel` },
-        { key: "sold", name: "Sold out", value: sum(st.sold_out), color: C.live, note: "StubHub from here" },
+        { key: "opening", name: "First 2 weeks on sale", value: sum(st.opening), color: "#2ef2ff", note: "the 14 days after the on-sale" },
+        { key: "middle", name: "Middle", value: sum(st.middle), color: "#1f8fa0", note: "on sale more than 14 days, show more than 7 days away" },
+        { key: "closing", name: "Last week", value: sum(st.closing), color: "#a78bfa", note: "the 7 days before the show" },
+        { key: "sold", name: "Sold out", value: sum(st.sold_out), color: C.live, note: "we also read StubHub prices from here" },
       ]} />
 
       <section>
@@ -180,13 +180,13 @@ export default async function PipelinePage() {
             {u && (
               <>
                 <tr className="group"><td colSpan={3}>Artist on our list</td></tr>
-                <tr><td>On sale before we started (Dec 10), in the {pct(s.full_share)} share<small>read every {s.middle_every_d} days ({n(u.middle_read)} read in the last {s.middle_every_d}), tracked in their last week</small></td><td className="num">{n(u.middle)}</td><td /></tr>
+                <tr><td>On sale before we started (Dec 10), in the random {pct(s.full_share)}<small>read every {s.middle_every_d} days ({n(u.middle_read)} read in the last {s.middle_every_d}), tracked in their last week</small></td><td className="num">{n(u.middle)}</td><td /></tr>
                 <tr><td>On sale before we started, the rest<small>not read until their last week, then tracked</small></td><td className="num">{n(u.last_week_only)}</td><td /></tr>
                 <tr><td>Not on sale yet<small>tracked from their on-sale</small></td><td className="num">{n(u.not_on_sale)}</td><td /></tr>
               </>
             )}
             <tr className="group"><td colSpan={3}>Artist off our list</td></tr>
-            <tr><td>Skipped, in the on-sale and last-week feeds now<small>outside the sample: at most two reads, from leftover credits</small></td><td className="num">{n(p.classes.skipped)}</td><td /></tr>
+            <tr><td>Going on sale now or in their last week<small>not tracked: at most two reads each, only with leftover credits</small></td><td className="num">{n(p.classes.skipped)}</td><td /></tr>
             <tr className="total"><td>Known, not tracked</td><td className="num">{n(untracked)}</td><td /></tr>
           </tbody>
         </table>
