@@ -23,3 +23,48 @@ table.adds tr.group td { color: var(--amber); font-family: var(--mono); font-siz
 section { min-width: 0; }
 table.sources td:first-child { white-space: nowrap; color: var(--accent); font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 @media (max-width: 720px) { table.sources td:first-child { white-space: normal; } }
+
+/* the read tree */
+.tree { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; align-items: start; }
+.side { background: var(--card); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 14px 16px 6px; }
+.side .num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.side h2 { display: flex; justify-content: space-between; gap: 12px; font-family: var(--display); font-size: 19px; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--accent); text-shadow: var(--glow-c); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.side h3 { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 6px; font-family: var(--mono); font-size: 13px;
+  font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.sched { margin: 0 0 10px 12px; padding-left: 12px; border-left: 2px solid var(--line); }
+.sched-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.sched .reads { color: var(--muted); font-family: var(--mono); font-size: 11px; line-height: 1.5; margin: 2px 0 4px; }
+.sched ul { list-style: none; padding: 0; margin: 0; }
+.sched li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); padding: 3px 0 3px 10px;
+  border-top: 1px dashed var(--line); line-height: 1.45; }
+.sched li .num { color: var(--fg); }
+@media (max-width: 860px) { .tree { grid-template-columns: 1fr; } }
+
+/* how a show moves */
+.moves { background: var(--card); border: 1px solid var(--line); padding: 12px 14px 14px; max-width: 980px; }
+.moves .tabs { margin: 0 0 14px; flex-wrap: wrap; }
+.moves .lanes { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding-top: 44px; }
+.moves .lane { text-align: center; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); border: 1px solid var(--line); padding: 14px 4px; transition: color .3s, border-color .3s, box-shadow .3s; }
+.moves .lane.on { color: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 16px rgba(46, 242, 255, .2), 0 0 12px rgba(46, 242, 255, .25); }
+.moves .lane.end { border-style: dashed; }
+.moves .token { position: absolute; top: 0; transform: translateX(-50%); transition: left .7s cubic-bezier(.5, 0, .3, 1);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.moves .token i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.moves .token i.sold { background: var(--hot); box-shadow: 0 0 14px var(--hot); }
+.moves .token span { font-family: var(--mono); font-size: 11px; white-space: nowrap; color: var(--fg); }
+.moves .caption { display: flex; gap: 14px; align-items: baseline; margin-top: 14px; min-height: 48px; font-size: 15px; }
+.moves .caption b { flex: none; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); min-width: 96px; }
+.moves .controls { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.moves .controls > button { background: none; border: 1px solid var(--line); color: var(--muted); font: inherit; font-family: var(--mono);
+  font-size: 12px; padding: 4px 10px; cursor: pointer; }
+.moves .controls > button:hover { color: var(--accent); border-color: var(--accent); }
+.moves .dots { display: flex; gap: 6px; margin-left: 6px; }
+.moves .dots button { width: 9px; height: 9px; padding: 0; border: 1px solid var(--muted); background: none; cursor: pointer; }
+.moves .dots button.on { background: var(--accent); border-color: var(--accent); }
+@media (max-width: 620px) {
+  .moves .lane { font-size: 9px; padding: 10px 2px; letter-spacing: 0; }
+  .moves .caption { flex-direction: column; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .moves .token, .moves .lane { transition: none; } }

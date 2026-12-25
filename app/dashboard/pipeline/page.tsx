@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getPipeline, type Pipeline } from "@/lib/s3";
+import { getPipeline, type Pipeline, type Schedule } from "@/lib/s3";
+import { Moves } from "./Moves";
 import "../dashboard.css";
 import "../runs/runs.css";
 import "../usage/usage.css";
@@ -14,35 +15,78 @@ const hrs = (h: number) => (h % 24 === 0 ? `${h / 24}d` : `${h}h`);
 
 const C = { list: "#2ef2ff", live: "#ff2e97", sample: "#ffb347", skipped: "#3b4068", full: "#2ef2ff", sparse: "#a78bfa", panel: "#e6ecff" };
 
-type Part = { key: string; name: string; value: number; color: string; note: string };
+type Why = { key: string; text: string };
+type Bucket = { key: Schedule; name: string; reads: string; why: Why[] };
 
-/** One way of splitting the tracked shows: a bar, then each part as a row, then the total they add up to. */
-function Breakdown({ title, parts, total, totalName }: { title: string; parts: Part[]; total: number; totalName: string }) {
-  const sum = parts.reduce((a, p) => a + p.value, 0);
-  return (
-    <section className="breakdown">
-      <h2 className="section">{title}</h2>
-      <div className="bar" role="img" aria-label={title}>
-        {parts.filter((p) => p.value > 0).map((p) => (
-          <i key={p.key} style={{ flexGrow: p.value, background: p.color }} title={`${p.name}: ${n(p.value)}`} />
+/** The read schedules, most reads first, with what each one reads and why a show has it. */
+function buckets(p: Pipeline, side: "list" | "off"): Bucket[] {
+  const s = p.schedule;
+  const all = `${s.opening_h.map(hrs).join(", ")} after the on-sale; every ${s.middle_every_d} days; ${s.closing_h.map(hrs).join(", ")} before the show`;
+  const three = `${s.sparse_opening_h.map(hrs).join(", ")} after the on-sale; ${s.sparse_closing_h.map(hrs).join(", ")} before the show`;
+  const before = "went on sale before we started on Dec 10, so we missed its on-sale";
+  return side === "list" ? [
+    { key: "twice_daily", name: "Twice a day", reads: `${s.panel_hours_utc.map((h) => `${String(h).padStart(2, "0")}:20`).join(" and ")} UTC, every day`,
+      why: [{ key: "fixed", text: "one of 50 fixed shows, read often for a complete price history" }] },
+    { key: "all_reads", name: "All reads", reads: all,
+      why: [{ key: "random", text: `went on sale since Dec 10 and a random pick put it in the ${pct(s.full_share)} that get every read` }] },
+    { key: "three_reads", name: "3 reads", reads: three,
+      why: [{ key: "random", text: `went on sale since Dec 10; the other ${pct(1 - s.full_share)} of the random pick` },
+            { key: "biggest", text: `by one of the ${s.marquee_acts} biggest artists (their shows always get 3 reads)` }] },
+    { key: "every_14d", name: "Every 14 days, then its last week", reads: `every ${s.middle_every_d} days; then ${s.closing_h.map(hrs).join(", ")} before the show`,
+      why: [{ key: "older_random", text: `${before}; in the random ${pct(s.full_share)}` }] },
+    { key: "last_week_only", name: "Last week only", reads: "in the 7 days before the show",
+      why: [{ key: "four", text: `${before}; now in its last week. In the random ${pct(s.full_share)}: ${s.closing_h.map(hrs).join(", ")} before` },
+            { key: "two", text: `same, the other ${pct(1 - s.full_share)}: ${s.sparse_closing_h.map(hrs).join(", ")} before` }] },
+    { key: "not_read", name: "Not read", reads: "",
+      why: [{ key: "older_rest", text: `${before}; not in the random ${pct(s.full_share)}. First read 7 days before the show` },
+            { key: "not_on_sale", text: "not on sale yet. First read after its on-sale" }] },
+  ] : [
+    { key: "twice_daily", name: "Twice a day", reads: "", why: [{ key: "fixed", text: "one of the 50 fixed shows" }] },
+    { key: "all_reads", name: "All reads", reads: all,
+      why: [{ key: "sold_out", text: `the artist sold out a show we read, or played two nights in a row at one venue (${n(p.artists.live_draw)} artists): tracked for good` },
+            { key: "random", text: `the artist is in the random ${pct(s.off_list_share)} of off-list artists we track (grows with leftover credits)` }] },
+    { key: "last_week_only", name: "Last week only", reads: "in the 7 days before the show",
+      why: [{ key: "four", text: `same artists; the show ${before}` }] },
+    { key: "not_read", name: "Not read", reads: "",
+      why: [{ key: "not_picked", text: `the artist isn't in the ${pct(s.off_list_share)}. When credits would be left over, the share goes up 5 points a day` }] },
+  ];
+}
+
+const total = (o: Record<string, number> | undefined) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+
+/** One side of the tree: read (by schedule, each split by why) and not read, with the sums at every level. */
+function Side({ p, side, title }: { p: Pipeline; side: "list" | "off"; title: string }) {
+  const t = p.tree![side];
+  const bs = buckets(p, side).filter((b) => total(t[b.key]) > 0);
+  const read = bs.filter((b) => b.key !== "not_read");
+  const nRead = read.reduce((a, b) => a + total(t[b.key]), 0);
+  const nNot = total(t.not_read);
+  const row = (b: Bucket) => (
+    <div key={b.key} className="sched">
+      <div className="sched-top"><b>{b.name}</b><span className="num">{n(total(t[b.key]))}</span></div>
+      {b.reads && <div className="reads">{b.reads}</div>}
+      <ul>
+        {b.why.filter((w) => (t[b.key]?.[w.key] ?? 0) > 0).map((w) => (
+          <li key={w.key}><span>{w.text}</span><span className="num">{n(t[b.key]?.[w.key])}</span></li>
         ))}
-      </div>
-      <table className="adds">
-        <tbody>
-          {parts.map((p) => (
-            <tr key={p.key}>
-              <td><i style={{ background: p.color }} />{p.name}<small>{p.note}</small></td>
-              <td className="num">{n(p.value)}</td>
-              <td className="num muted">{pct(p.value / (sum || 1))}</td>
-            </tr>
-          ))}
-          <tr className="total">
-            <td>{totalName}</td>
-            <td className="num">{n(sum)}</td>
-            <td className="num muted">{sum === total ? "" : `≠ ${n(total)}`}</td>
-          </tr>
-        </tbody>
-      </table>
+      </ul>
+    </div>
+  );
+  return (
+    <section className="side">
+      <h2><span>{title}</span><span className="num">{n(nRead + nNot)}</span></h2>
+      <h3><span>Read</span><span className="num">{n(nRead)}</span></h3>
+      {read.map(row)}
+      <h3><span>Not read</span><span className="num">{n(nNot)}</span></h3>
+      {bs.filter((b) => b.key === "not_read").map((b) => (
+        <div key={b.key} className="sched">
+          <ul>
+            {b.why.filter((w) => (t.not_read?.[w.key] ?? 0) > 0).map((w) => (
+              <li key={w.key}><span>{w.text}</span><span className="num">{n(t.not_read?.[w.key])}</span></li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
@@ -59,13 +103,13 @@ function Timeline({ p }: { p: Pipeline }) {
   const close = (h: number) => ph.show - (Math.log(h + 1) / Math.log(s.closing_h[0] + 1)) * (ph.show - ph.last);
   const lanes: { key: string; name: string; color: string; sub: string; ticks: { x: number; label: string }[]; extra?: React.ReactNode }[] = [
     {
-      key: "full", name: "All reads", color: C.full, sub: `${pct(s.full_share)} of shows`,
+      key: "full", name: "All reads", color: C.full, sub: "see the counts above",
       ticks: [...s.opening_h.map((h) => ({ x: open(h), label: `${hrs(h)} after on-sale` })),
               ...s.closing_h.map((h) => ({ x: close(h), label: `${hrs(h)} before show` }))],
       extra: <text x={(ph.mid + ph.last) / 2} y={52} textAnchor="middle" className="tick small">every {s.middle_every_d}d</text>,
     },
     {
-      key: "sparse", name: "3 reads", color: C.sparse, sub: `the other ${pct(1 - s.full_share)}`,
+      key: "sparse", name: "3 reads", color: C.sparse, sub: "see the counts above",
       ticks: [...s.sparse_opening_h.map((h) => ({ x: open(h), label: `${hrs(h)} after on-sale` })),
               ...s.sparse_closing_h.map((h) => ({ x: close(h), label: `${hrs(h)} before show` }))],
     },
@@ -79,10 +123,6 @@ function Timeline({ p }: { p: Pipeline }) {
         ...Array.from({ length: 8 }, (_, i) => ({ x: ph.mid - 40 + i * ((close(s.resale_near_h) - ph.mid + 40) / 8), label: `all-reads shows: every ${s.resale_every_h}h once sold out` })),
         ...Array.from({ length: 8 }, (_, i) => ({ x: close(s.resale_near_h) + i * ((ph.show - close(s.resale_near_h)) / 8), label: `all-reads shows: every ${s.resale_near_every_h}h in the last ${hrs(s.resale_near_h)}` })),
       ],
-    },
-    {
-      key: "spare", name: "Untracked", color: "#8b91b5", sub: "off-list, leftovers",
-      ticks: [{ x: open(24), label: "1 to 7 days after on-sale (once)" }, { x: close(24), label: "in the last 30 hours (once)" }],
     },
   ];
   const laneH = 46, top = 46, h = top + lanes.length * laneH + 24;
@@ -124,15 +164,15 @@ function Timeline({ p }: { p: Pipeline }) {
   );
 }
 
-/** What we track and how often; then what we know of but don't track; then where the data comes from
- *  (flippt-data onsale_watch writes pipeline.json every hour). Every breakdown adds up to its total. */
+/** Every upcoming show we know of, once: is the artist on our Spotify list; do we read the show; how often, and
+ *  why (flippt-data onsale_watch writes pipeline.json every hour). Every level adds up. */
 export default async function PipelinePage() {
   const p = await getPipeline();
   if (!p) return <p className="muted">No pipeline summary yet: the next hourly run (at :20) writes the first.</p>;
-  const s = p.schedule, st = p.stages, total = p.watched.shows;
-  const sum = (g: Record<string, number>) => Object.values(g).reduce((a, b) => a + b, 0);
-  const u = p.untracked_list;
-  const untracked = (u ? u.not_on_sale + u.middle + u.last_week_only : 0) + (p.classes.skipped ?? 0);
+  if (!p.tree) return <p className="muted">The next hourly run (at :20) writes the new breakdown.</p>;
+  const sideTotal = (side: "list" | "off") => Object.values(p.tree![side]).reduce((a, o) => a + total(o), 0);
+  const known = sideTotal("list") + sideTotal("off");
+  const notRead = total(p.tree.list.not_read) + total(p.tree.off.not_read);
 
   return (
     <>
@@ -141,55 +181,24 @@ export default async function PipelinePage() {
         <p className="muted">As of {new Date(p.generated_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
       </div>
 
-      <p className="headline">We&apos;re tracking <b className="big">{n(total)} shows</b>: each is read on a schedule, from its on-sale or its
-        last week, until the show. Every breakdown below adds up to {n(total)}.</p>
+      <p className="headline">We know of <b className="big">{n(known)}</b> upcoming shows and read <b className="big">{n(known - notRead)}</b> of them.
+        Each show is counted once; every number below adds up to the one above it.</p>
 
-      <Breakdown title="Why we track them" total={total} totalName="Tracked shows" parts={[
-        { key: "list", name: "Artist on our list", value: p.watched.by_list.list ?? 0, color: C.list, note: "the artist is in the Spotify ranking" },
-        { key: "live", name: "Off-list artist that sold out a show", value: p.watched.by_list.live ?? 0, color: C.live, note: `or played two nights in a row at one venue. ${n(p.artists.live_draw)} artists so far; all their shows are tracked` },
-        { key: "sample", name: "Random off-list artist", value: p.watched.by_list.sample ?? 0, color: C.sample, note: `a fixed random ${pct(s.off_list_share)} of artists not on our list, to test whether they're worth tracking` },
-        { key: "panel", name: "One of 50 fixed shows", value: p.watched.by_list.panel ?? 0, color: C.panel, note: "read twice a day for a complete price history" },
-      ]} />
-
-      <Breakdown title="How often we read them" total={total} totalName="Tracked shows" parts={[
-        { key: "full", name: "All reads", value: p.watched.by_group.full ?? 0, color: C.full,
-          note: `a random ${pct(s.full_share)} of shows: ${s.opening_h.map(hrs).join(", ")} after the on-sale; every ${s.middle_every_d} days; ${s.closing_h.map(hrs).join(", ")} before the show; StubHub daily once sold out` },
-        { key: "sparse", name: "3 reads", value: p.watched.by_group.sparse ?? 0, color: C.sparse,
-          note: `the other ${pct(1 - s.full_share)}, and always the ${s.marquee_acts} biggest artists: ${s.sparse_opening_h.map(hrs).join(", ")} after the on-sale; ${s.sparse_closing_h.map(hrs).join(", ")} before the show` },
-        { key: "panel", name: "Twice a day", value: p.watched.by_group.panel ?? 0, color: C.panel,
-          note: `the 50 fixed shows (${s.panel_hours_utc.map((h) => `${String(h).padStart(2, "0")}:20`).join(" and ")} UTC)` },
-      ]} />
-
-      <Breakdown title="Where they are now" total={total} totalName="Tracked shows" parts={[
-        { key: "opening", name: "First 2 weeks on sale", value: sum(st.opening), color: "#2ef2ff", note: "the 14 days after the on-sale" },
-        { key: "middle", name: "Middle", value: sum(st.middle), color: "#1f8fa0", note: "on sale more than 14 days, show more than 7 days away" },
-        { key: "closing", name: "Last week", value: sum(st.closing), color: "#a78bfa", note: "the 7 days before the show" },
-        { key: "sold", name: "Sold out", value: sum(st.sold_out), color: C.live, note: "we also read StubHub prices from here" },
-      ]} />
+      <div className="tree">
+        <Side p={p} side="list" title="Artist on our Spotify list" />
+        <Side p={p} side="off" title="Artist not on our list" />
+      </div>
+      <p className="muted small-note">Once a show is seen sold out, we also read its StubHub prices ({n(p.watched.sold_out_seen)} shows so far).</p>
 
       <section>
-        <h2 className="section">When each group is read</h2>
-        <Timeline p={p} />
-        <p className="muted small-note">Hover a dot for when it happens. Not to scale: the first two weeks and the last week are stretched.</p>
+        <h2 className="section">How a show moves between schedules</h2>
+        <Moves />
       </section>
 
-      <section className="breakdown">
-        <h2 className="section">Shows we know of but don&apos;t track</h2>
-        <table className="adds">
-          <tbody>
-            {u && (
-              <>
-                <tr className="group"><td colSpan={3}>Artist on our list</td></tr>
-                <tr><td>On sale before we started (Dec 10), in the random {pct(s.full_share)}<small>read every {s.middle_every_d} days ({n(u.middle_read)} read in the last {s.middle_every_d}), tracked in their last week</small></td><td className="num">{n(u.middle)}</td><td /></tr>
-                <tr><td>On sale before we started, the rest<small>not read until their last week, then tracked</small></td><td className="num">{n(u.last_week_only)}</td><td /></tr>
-                <tr><td>Not on sale yet<small>tracked from their on-sale</small></td><td className="num">{n(u.not_on_sale)}</td><td /></tr>
-              </>
-            )}
-            <tr className="group"><td colSpan={3}>Artist off our list</td></tr>
-            <tr><td>Going on sale now or in their last week<small>not tracked: at most two reads each, only with leftover credits</small></td><td className="num">{n(p.classes.skipped)}</td><td /></tr>
-            <tr className="total"><td>Known, not tracked</td><td className="num">{n(untracked)}</td><td /></tr>
-          </tbody>
-        </table>
+      <section>
+        <h2 className="section">When each schedule reads</h2>
+        <Timeline p={p} />
+        <p className="muted small-note">Hover a dot for when it happens. Not to scale: the first two weeks and the last week are stretched.</p>
       </section>
 
       <section>
@@ -197,8 +206,8 @@ export default async function PipelinePage() {
         <table className="small sources">
           <tbody>
             <tr><td>Artists</td><td>Spotify monthly listeners for {n(p.artists.ranked)} artists (kworb, free, daily). That ranking is our list. {n(p.artists.active)} of them have upcoming US shows on Ticketmaster.</td></tr>
-            <tr><td>Shows</td><td>Ticketmaster Discovery API (free): the on-sale feed and the last-week feed, every 4 hours, and each listed artist&apos;s upcoming shows.</td></tr>
-            <tr><td>Face value, sold out or not</td><td>The Ticketmaster or TicketWeb event page, or the venue&apos;s own seller (AXS and others), loaded through Context.dev: {s.credits_per_read} credits a page.</td></tr>
+            <tr><td>Shows</td><td>Ticketmaster Discovery API (free): shows going on sale and shows in their last week, every 4 hours, and each listed artist&apos;s upcoming shows.</td></tr>
+            <tr><td>Face value, sold out or not</td><td>The Ticketmaster or TicketWeb event page, or the venue&apos;s own seller (AXS and others), loaded through Context.dev: {p.schedule.credits_per_read} credits a page.</td></tr>
             <tr><td>Resale</td><td>Ticketmaster resale listings on the same page; StubHub when face value is gone or the read was unclear.</td></tr>
             <tr><td>Artist demand</td><td>Bandsintown followers (Context.dev, 15 pages a day).</td></tr>
           </tbody>
