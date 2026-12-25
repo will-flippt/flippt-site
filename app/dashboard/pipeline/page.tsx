@@ -12,27 +12,38 @@ const n = (x: number | undefined) => Math.round(x ?? 0).toLocaleString();
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const hrs = (h: number) => (h % 24 === 0 ? `${h / 24}d` : `${h}h`);
 
-const C = { list: "#2ef2ff", live: "#ff2e97", sample: "#ffb347", skipped: "#3b4068", full: "#2ef2ff", sparse: "#a78bfa", panel: "#ffb347" };
+const C = { list: "#2ef2ff", live: "#ff2e97", sample: "#ffb347", skipped: "#3b4068", full: "#2ef2ff", sparse: "#a78bfa", panel: "#e6ecff" };
 
-/** A part-to-whole bar: segments with a 2px gap, each named and counted underneath. */
-function Split({ parts, label }: { parts: { key: string; name: string; value: number; color: string; note: string }[]; label: string }) {
-  const total = parts.reduce((a, p) => a + p.value, 0) || 1;
+type Part = { key: string; name: string; value: number; color: string; note: string };
+
+/** One way of splitting the tracked shows: a bar, then each part as a row, then the total they add up to. */
+function Breakdown({ title, parts, total, totalName }: { title: string; parts: Part[]; total: number; totalName: string }) {
+  const sum = parts.reduce((a, p) => a + p.value, 0);
   return (
-    <figure className="split-bar" aria-label={label}>
-      <div className="bar">
+    <section className="breakdown">
+      <h2 className="section">{title}</h2>
+      <div className="bar" role="img" aria-label={title}>
         {parts.filter((p) => p.value > 0).map((p) => (
-          <i key={p.key} style={{ flexGrow: p.value, background: p.color }} title={`${p.name}: ${n(p.value)} (${pct(p.value / total)})`} />
+          <i key={p.key} style={{ flexGrow: p.value, background: p.color }} title={`${p.name}: ${n(p.value)}`} />
         ))}
       </div>
-      <ul>
-        {parts.map((p) => (
-          <li key={p.key}>
-            <i style={{ background: p.color }} />
-            <div><b>{n(p.value)}</b> {p.name} <span className="muted">{pct(p.value / total)}</span><small>{p.note}</small></div>
-          </li>
-        ))}
-      </ul>
-    </figure>
+      <table className="adds">
+        <tbody>
+          {parts.map((p) => (
+            <tr key={p.key}>
+              <td><i style={{ background: p.color }} />{p.name}<small>{p.note}</small></td>
+              <td className="num">{n(p.value)}</td>
+              <td className="num muted">{pct(p.value / (sum || 1))}</td>
+            </tr>
+          ))}
+          <tr className="total">
+            <td>{totalName}</td>
+            <td className="num">{n(sum)}</td>
+            <td className="num muted">{sum === total ? "" : `≠ ${n(total)}`}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -113,75 +124,86 @@ function Timeline({ p }: { p: Pipeline }) {
   );
 }
 
-/** How a show gets into our data: where shows come from, which we read, how closely, and when
- *  (flippt-data onsale_watch writes pipeline.json every hour). */
+/** What we track and how often; then what we know of but don't track; then where the data comes from
+ *  (flippt-data onsale_watch writes pipeline.json every hour). Every breakdown adds up to its total. */
 export default async function PipelinePage() {
   const p = await getPipeline();
   if (!p) return <p className="muted">No pipeline summary yet: the next hourly run (at :20) writes the first.</p>;
-  const s = p.schedule, st = p.stages;
+  const s = p.schedule, st = p.stages, total = p.watched.shows;
   const sum = (g: Record<string, number>) => Object.values(g).reduce((a, b) => a + b, 0);
+  const u = p.untracked_list;
+  const untracked = (u ? u.not_on_sale + u.middle + u.last_week_only : 0) + (p.classes.skipped ?? 0);
 
   return (
     <>
       <div className="top">
         <h1>Pipeline</h1>
-        <p className="muted">Counts as of {new Date(p.generated_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
+        <p className="muted">As of {new Date(p.generated_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
       </div>
-      <p className="muted">How a show gets into our data: where we find it, whether we spend credits on it, and when we read it.</p>
 
-      <ol className="flow">
-        <li>
-          <h2 className="section">1 · Where shows come from <span>free</span></h2>
-          <div className="tiles">
-            <div><span>Artists ranked</span><b>{n(p.artists.ranked)}</b><small>Spotify monthly listeners (kworb), daily. This is our artist list.</small></div>
-            <div><span>Touring in the US</span><b>{n(p.artists.active)}</b><small>with upcoming Ticketmaster shows. {n(p.artists.dormant)} not touring, {n(p.artists.not_on_tm)} not on Ticketmaster.</small></div>
-            <div><span>On-sale feed</span><b>{n(p.feeds.onsale)}</b><small>shows announced or just on sale ({n(p.feeds.onsale_upcoming)} not on sale yet). Every 4 hours.</small></div>
-            <div><span>Last-week feed</span><b>{n(p.feeds.closing)}</b><small>shows in their last 7 days. Every 4 hours.</small></div>
-          </div>
-        </li>
-        <li>
-          <h2 className="section">2 · Which we read <span>{n(p.feeds.shows)} shows in the feeds</span></h2>
-          <Split label="Which shows in the feeds we spend credits on" parts={[
-            { key: "list", name: "on our list", value: p.classes.list ?? 0, color: C.list, note: "an artist in the Spotify ranking" },
-            { key: "live", name: "live-draw acts", value: p.classes.live ?? 0, color: C.live, note: `${n(p.artists.live_draw)} off-list acts that sold out or played back-to-back nights` },
-            { key: "sample", name: "off-list sample", value: p.classes.sample ?? 0, color: C.sample, note: `${pct(s.off_list_share)} of other artists, fixed` },
-            { key: "skipped", name: "skipped", value: p.classes.skipped ?? 0, color: C.skipped, note: "the rest: read only with leftover credits" },
-          ]} />
-        </li>
-        <li>
-          <h2 className="section">3 · How closely <span>{n(p.watched.shows)} shows watched</span></h2>
-          <Split label="Watched shows by group" parts={[
-            { key: "full", name: "full", value: p.watched.by_group.full ?? 0, color: C.full, note: `a random ${pct(s.full_share)}: every read below` },
-            { key: "sparse", name: "sparse", value: p.watched.by_group.sparse ?? 0, color: C.sparse, note: `the rest, and always the ${s.marquee_acts} biggest acts: three reads` },
-            { key: "panel", name: "panel", value: p.watched.by_group.panel ?? 0, color: C.panel, note: "complete-data subsample: read twice a day" },
-          ]} />
-        </li>
-        <li>
-          <h2 className="section">4 · When we read <span>{s.credits_per_read} credits a page</span></h2>
-          <Timeline p={p} />
-          <div className="tiles stages">
-            <div><span>First 2 weeks on sale</span><b>{n(sum(st.opening))}</b><small>{n(st.opening.full)} full · {n(st.opening.sparse)} sparse · {n(st.opening.panel)} panel</small></div>
-            <div><span>Middle</span><b>{n(sum(st.middle))}</b><small>{n(st.middle.full)} full · {n(st.middle.sparse)} sparse · {n(st.middle.panel)} panel</small></div>
-            <div><span>Last week</span><b>{n(sum(st.closing))}</b><small>{n(st.closing.full)} full · {n(st.closing.sparse)} sparse · {n(st.closing.panel)} panel</small></div>
-            <div><span>Sold out</span><b className="hot">{n(sum(st.sold_out))}</b><small>StubHub from here · {n(st.sold_out.full)} full · {n(st.sold_out.sparse)} sparse</small></div>
-          </div>
-        </li>
-        <li>
-          <h2 className="section">5 · Where each read comes from</h2>
-          <table className="small sources">
-            <tbody>
-              <tr><td>Face value, sold out or not</td><td>The Ticketmaster or TicketWeb event page, or the venue&apos;s own seller (AXS and others), loaded through Context.dev</td></tr>
-              <tr><td>Resale</td><td>Ticketmaster resale listings on the same page; StubHub when face value is gone or the read was unclear</td></tr>
-              <tr><td>Show listings</td><td>Ticketmaster Discovery API (free)</td></tr>
-              <tr><td>Artist demand</td><td>Spotify monthly listeners (kworb, free, daily); Bandsintown followers (Context.dev, 15 pages a day)</td></tr>
-            </tbody>
-          </table>
-        </li>
-      </ol>
-      <p className="note">
-        {n(p.watched.sold_out_seen)} watched shows seen sold out so far. {n(p.watched.stopped_off_list)} shows we used to watch stopped when
-        reads became list-only. Hover a dot for when it happens.
-      </p>
+      <p className="headline">We&apos;re tracking <b className="big">{n(total)} shows</b>: each is read on a schedule, from its on-sale or its
+        last week, until the show. Every breakdown below adds up to {n(total)}.</p>
+
+      <Breakdown title="Why we track them" total={total} totalName="Tracked shows" parts={[
+        { key: "list", name: "Artist on our list", value: p.watched.by_list.list ?? 0, color: C.list, note: "the artist is in the Spotify ranking" },
+        { key: "live", name: "Live-draw act", value: p.watched.by_list.live ?? 0, color: C.live, note: `off our list, but the act sold out or played back-to-back nights (${n(p.artists.live_draw)} acts)` },
+        { key: "sample", name: "Off-list sample", value: p.watched.by_list.sample ?? 0, color: C.sample, note: `a fixed ${pct(s.off_list_share)} of artists off our list` },
+        { key: "panel", name: "Panel", value: p.watched.by_list.panel ?? 0, color: C.panel, note: "the complete-data subsample" },
+      ]} />
+
+      <Breakdown title="How often we read them" total={total} totalName="Tracked shows" parts={[
+        { key: "full", name: "Full", value: p.watched.by_group.full ?? 0, color: C.full,
+          note: `a random ${pct(s.full_share)}: ${s.opening_h.map(hrs).join(", ")} after the on-sale; every ${s.middle_every_d} days; ${s.closing_h.map(hrs).join(", ")} before the show; StubHub once sold out` },
+        { key: "sparse", name: "Sparse", value: p.watched.by_group.sparse ?? 0, color: C.sparse,
+          note: `the rest, and always the ${s.marquee_acts} biggest acts: ${s.sparse_opening_h.map(hrs).join(", ")} after the on-sale; ${s.sparse_closing_h.map(hrs).join(", ")} before the show` },
+        { key: "panel", name: "Panel", value: p.watched.by_group.panel ?? 0, color: C.panel,
+          note: `twice a day (${s.panel_hours_utc.map((h) => `${String(h).padStart(2, "0")}:20`).join(" and ")} UTC)` },
+      ]} />
+
+      <Breakdown title="Where they are now" total={total} totalName="Tracked shows" parts={[
+        { key: "opening", name: "First 2 weeks on sale", value: sum(st.opening), color: "#2ef2ff", note: `${n(st.opening.full)} full · ${n(st.opening.sparse)} sparse · ${n(st.opening.panel)} panel` },
+        { key: "middle", name: "Middle", value: sum(st.middle), color: "#1f8fa0", note: `${n(st.middle.full)} full · ${n(st.middle.sparse)} sparse · ${n(st.middle.panel)} panel` },
+        { key: "closing", name: "Last week", value: sum(st.closing), color: "#a78bfa", note: `${n(st.closing.full)} full · ${n(st.closing.sparse)} sparse · ${n(st.closing.panel)} panel` },
+        { key: "sold", name: "Sold out", value: sum(st.sold_out), color: C.live, note: "StubHub from here" },
+      ]} />
+
+      <section>
+        <h2 className="section">When each group is read</h2>
+        <Timeline p={p} />
+        <p className="muted small-note">Hover a dot for when it happens. Not to scale: the first two weeks and the last week are stretched.</p>
+      </section>
+
+      <section className="breakdown">
+        <h2 className="section">Shows we know of but don&apos;t track</h2>
+        <table className="adds">
+          <tbody>
+            {u && (
+              <>
+                <tr className="group"><td colSpan={3}>Artist on our list</td></tr>
+                <tr><td>On sale before we started (Dec 10), in the {pct(s.full_share)} share<small>read every {s.middle_every_d} days ({n(u.middle_read)} read in the last {s.middle_every_d}), tracked in their last week</small></td><td className="num">{n(u.middle)}</td><td /></tr>
+                <tr><td>On sale before we started, the rest<small>not read until their last week, then tracked</small></td><td className="num">{n(u.last_week_only)}</td><td /></tr>
+                <tr><td>Not on sale yet<small>tracked from their on-sale</small></td><td className="num">{n(u.not_on_sale)}</td><td /></tr>
+              </>
+            )}
+            <tr className="group"><td colSpan={3}>Artist off our list</td></tr>
+            <tr><td>Skipped, in the on-sale and last-week feeds now<small>outside the sample: at most two reads, from leftover credits</small></td><td className="num">{n(p.classes.skipped)}</td><td /></tr>
+            <tr className="total"><td>Known, not tracked</td><td className="num">{n(untracked)}</td><td /></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2 className="section">Where the data comes from</h2>
+        <table className="small sources">
+          <tbody>
+            <tr><td>Artists</td><td>Spotify monthly listeners for {n(p.artists.ranked)} artists (kworb, free, daily). That ranking is our list. {n(p.artists.active)} of them have upcoming US shows on Ticketmaster.</td></tr>
+            <tr><td>Shows</td><td>Ticketmaster Discovery API (free): the on-sale feed and the last-week feed, every 4 hours, and each listed artist&apos;s upcoming shows.</td></tr>
+            <tr><td>Face value, sold out or not</td><td>The Ticketmaster or TicketWeb event page, or the venue&apos;s own seller (AXS and others), loaded through Context.dev: {s.credits_per_read} credits a page.</td></tr>
+            <tr><td>Resale</td><td>Ticketmaster resale listings on the same page; StubHub when face value is gone or the read was unclear.</td></tr>
+            <tr><td>Artist demand</td><td>Bandsintown followers (Context.dev, 15 pages a day).</td></tr>
+          </tbody>
+        </table>
+      </section>
     </>
   );
 }

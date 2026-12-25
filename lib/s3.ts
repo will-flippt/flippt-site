@@ -146,6 +146,9 @@ export interface Pipeline {
     sold_out_seen: number;
     stopped_off_list: number;
   };
+  // on-list shows we know of but don't track: not on sale yet; on sale before we started, in the full share
+  // (a read every 14 days; middle_read = read in the last 14 days) or not (read only in their last week)
+  untracked_list?: { not_on_sale: number; middle: number; middle_read: number; last_week_only: number };
   stages: Record<"opening" | "middle" | "closing" | "sold_out", Record<Group, number>>;
   schedule: {
     opening_h: number[];
