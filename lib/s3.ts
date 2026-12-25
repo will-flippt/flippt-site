@@ -133,6 +133,7 @@ export interface Usage {
 
 /** Where shows come from and where each watched one is in its life (flippt-data onsale_watch.pipeline_summary). */
 export type Group = "full" | "sparse" | "panel";
+export type Schedule = "all_reads" | "three_reads" | "twice_daily" | "every_14d" | "last_week_only" | "not_read";
 export interface Pipeline {
   generated_at: string;
   artists: { ranked: number; active: number; dormant: number; not_on_tm: number; live_draw: number };
@@ -146,6 +147,11 @@ export interface Pipeline {
     sold_out_seen: number;
     stopped_off_list: number;
   };
+  // on-list shows we know of but don't track: not on sale yet; on sale before we started, in the full share
+  // (a read every 14 days; middle_read = read in the last 14 days) or not (read only in their last week)
+  untracked_list?: { not_on_sale: number; middle: number; middle_read: number; last_week_only: number };
+  // every show we know of, once: artist on our list or not -> read schedule now -> why it has that schedule
+  tree?: Record<"list" | "off", Partial<Record<Schedule, Record<string, number>>>>;
   stages: Record<"opening" | "middle" | "closing" | "sold_out", Record<Group, number>>;
   schedule: {
     opening_h: number[];

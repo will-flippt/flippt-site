@@ -73,9 +73,8 @@ export default async function UsagePage() {
 
       <p className="note">
         The budget follows the balance. Each day gets what was left that morning divided by the days to renewal, so a quiet
-        day leaves more for the rest of the month. The day&apos;s last run (23:20 UTC) spends what&apos;s left on shows we
-        otherwise skip (artists off our list, outside the 25% sample): one read a day or more after the on-sale, one in the
-        show&apos;s last day. Credits left at renewal are lost.
+        day leaves more for the rest of the month. When credits would be left over at renewal, the share of off-list artists
+        we track with every read goes up 5 points a day (it never goes down). Credits left at renewal are lost.
       </p>
     </>
   );
