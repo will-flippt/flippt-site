@@ -68,3 +68,7 @@ table.sources td:first-child { white-space: nowrap; color: var(--accent); font-f
   .moves .caption { flex-direction: column; gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .moves .token, .moves .lane { transition: none; } }
+/* the show's name stays on screen in the first and last box */
+.moves .token.first { transform: translateX(-7px); align-items: flex-start; }
+.moves .token.last { transform: translateX(calc(-100% + 7px)); align-items: flex-end; }
+.moves .tabs button { white-space: normal; text-align: left; max-width: 100%; }
