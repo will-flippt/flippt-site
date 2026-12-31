@@ -8,9 +8,12 @@ const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variabl
 const text = Inter({ subsets: ["latin"], variable: "--text" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://flippt.xyz"),   // so link previews get a full image URL
   title: "Flippt — Market data for live music",
   description:
     "Flippt tracks artist popularity and concert ticket markets every day.",
+  // link previews (iMessage, Slack, X) use app/opengraph-image.png; show it big
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
